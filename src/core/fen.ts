@@ -9,7 +9,7 @@
  * This module only imports the Board TYPE, so there is no runtime import cycle with board.ts.
  */
 
-import type { Board } from './board.js';
+import type { Board } from './board.ts';
 import {
   B_KING,
   B_PAWN,
