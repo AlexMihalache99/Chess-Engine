@@ -138,7 +138,13 @@ function initTables(): void {
 initTables();
 
 /** OR the attacks along a positive direction (0..3) into out. */
-function addPositiveRay(d: number, sq: number, occLo: number, occHi: number, out: Int32Array): void {
+function addPositiveRay(
+  d: number,
+  sq: number,
+  occLo: number,
+  occHi: number,
+  out: Int32Array,
+): void {
   const i = (d << 6) | sq;
   let lo = RAY_LO[i];
   let hi = RAY_HI[i];
@@ -157,7 +163,13 @@ function addPositiveRay(d: number, sq: number, occLo: number, occHi: number, out
 }
 
 /** OR the attacks along a negative direction (4..7) into out. */
-function addNegativeRay(d: number, sq: number, occLo: number, occHi: number, out: Int32Array): void {
+function addNegativeRay(
+  d: number,
+  sq: number,
+  occLo: number,
+  occHi: number,
+  out: Int32Array,
+): void {
   const i = (d << 6) | sq;
   let lo = RAY_LO[i];
   let hi = RAY_HI[i];
