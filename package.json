@@ -9,6 +9,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/uci/main.js",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint .",
     "format": "prettier --write .",
@@ -18,6 +19,7 @@
     "perft": "tsx scripts/perft.ts",
     "search": "tsx scripts/search.ts",
     "analyze": "tsx scripts/analyze.ts",
+    "build-book": "tsx scripts/build-book.ts",
     "check": "npm run typecheck && npm run lint && npm test"
   },
   "devDependencies": {
