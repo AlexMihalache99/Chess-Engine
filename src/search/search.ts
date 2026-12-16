@@ -8,7 +8,8 @@
  *  - Transposition table (cutoffs at non-PV nodes, TT move ordering).
  *  - Move ordering: TT move, SEE-filtered MVV-LVA, killers, history (see ordering.ts).
  *  - Pruning / reductions: mate-distance pruning, reverse futility pruning, null-move pruning,
- *    internal iterative reduction, late move reductions.
+ *    internal iterative reduction, late move reductions. The three main ones can be switched
+ *    off through `Searcher.options` (for A/B testing and debugging).
  *  - Check extension (+1 ply while in check).
  *  - Draw detection: repetition, 50-move rule, insufficient material.
  *
@@ -61,6 +62,16 @@ export interface SearchLimits {
   softTimeMs: number;
   /** Abort the search after this many ms (0 = off). */
   hardTimeMs: number;
+}
+
+/** Feature switches (all on by default). Used for debugging and A/B testing. */
+export interface SearchOptions {
+  /** Late move reductions. */
+  lmr: boolean;
+  /** Null-move pruning. */
+  nullMove: boolean;
+  /** Reverse futility pruning. */
+  reverseFutility: boolean;
 }
 
 export interface SearchInfo {
@@ -130,6 +141,8 @@ export class Searcher {
   readonly tt: TranspositionTable;
   /** Set element 0 to non-zero (from any thread) to stop the search. The caller resets it. */
   readonly stopFlag: Int32Array;
+  /** Feature switches; change them between searches, not during one. */
+  readonly options: SearchOptions = { lmr: true, nullMove: true, reverseFutility: true };
   /** Called after every completed iteration. */
   onInfo: ((info: SearchInfo) => void) | null = null;
 
@@ -353,6 +366,7 @@ export class Searcher {
     if (!isPv && !inCheck) {
       // Reverse futility pruning.
       if (
+        this.options.reverseFutility &&
         depth <= 6 &&
         beta > -MATE_BOUND &&
         beta < MATE_BOUND &&
@@ -362,6 +376,7 @@ export class Searcher {
       }
       // Null-move pruning (never without non-pawn material: zugzwang).
       if (
+        this.options.nullMove &&
         allowNull &&
         depth >= 3 &&
         staticEval >= beta &&
@@ -406,7 +421,14 @@ export class Searcher {
         score = -this.negamax(newDepth, -beta, -alpha, ply + 1, isPv, true);
       } else {
         let reduction = 0;
-        if (depth >= 3 && quiet && !inCheck && !givesCheck && moveCount > (isPv ? 3 : 2)) {
+        if (
+          this.options.lmr &&
+          depth >= 3 &&
+          quiet &&
+          !inCheck &&
+          !givesCheck &&
+          moveCount > (isPv ? 3 : 2)
+        ) {
           reduction = LMR[Math.min(depth, 63) * 64 + Math.min(moveCount, 63)];
           if (move === killer1 || move === killer2) reduction--;
           if (reduction < 0) reduction = 0;

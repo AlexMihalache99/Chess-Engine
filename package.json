@@ -17,6 +17,7 @@
     "test:watch": "vitest",
     "perft": "tsx scripts/perft.ts",
     "search": "tsx scripts/search.ts",
+    "analyze": "tsx scripts/analyze.ts",
     "check": "npm run typecheck && npm run lint && npm test"
   },
   "devDependencies": {

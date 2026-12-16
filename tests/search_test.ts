@@ -16,6 +16,9 @@ import {
 
 const searcher = new Searcher(16);
 
+/** Set SLOW_TESTS=1 to also run positions that need a very deep search (about 10 s each). */
+const SLOW = process.env.SLOW_TESTS === '1';
+
 function boardOf(fen: string): Board {
   const board = new Board();
   board.setFen(fen);
@@ -40,6 +43,7 @@ function deliversMate(fen: string, uci: string): boolean {
 }
 
 const SOLVE_LIMITS: Partial<SearchLimits> = { maxDepth: 12, maxNodes: 2_000_000 };
+const DEEP_LIMITS: Partial<SearchLimits> = { maxDepth: 28, maxNodes: 60_000_000 };
 
 describe('terminal root positions', () => {
   it('checkmate: no move, mated score', () => {
@@ -148,41 +152,47 @@ describe('tactics', () => {
       best: ['g3g6'],
     },
     {
-      name: 'WAC.002',
+      name: 'WAC.003',
       fen: '5rk1/1ppb3p/p1pb4/6q1/3P1p1r/2P1R2P/PP1BQ1P1/5RKN w - - 0 1',
       best: ['e3g3'],
     },
     {
-      name: 'WAC.003',
+      name: 'WAC.004',
       fen: 'r1bq2rk/pp3pbp/2p1p1pQ/7P/3P4/2PB1N2/PP3PPR/2KR4 w - - 0 1',
       best: ['h6h7'],
     },
     {
-      name: 'WAC.004',
+      name: 'WAC.005',
       fen: '5k2/6pp/p1qN4/1p1p4/3P4/2PKP2Q/PP3r2/3R4 b - - 0 1',
       best: ['c6c4'],
     },
-    { name: 'WAC.005', fen: '7k/p7/1R5K/6r1/6p1/6P1/8/8 w - - 0 1', best: ['b6b7'] },
+    { name: 'WAC.006', fen: '7k/p7/1R5K/6r1/6p1/6P1/8/8 w - - 0 1', best: ['b6b7'] },
     {
-      name: 'WAC.006',
+      name: 'WAC.007',
       fen: 'rnbqkb1r/pppp1ppp/8/4P3/6n1/7P/PPPNPPP1/R1BQKBNR b KQkq - 0 1',
       best: ['g4e3'],
     },
     {
-      name: 'WAC.007',
+      name: 'WAC.008',
       fen: 'r4q1k/p2bR1rp/2p2Q1N/5p2/5p2/2P5/PP3PPP/R5K1 w - - 0 1',
       best: ['e7f7'],
     },
     {
-      name: 'WAC.008',
+      name: 'WAC.009',
       fen: '3q1rk1/p4pp1/2pb3p/3p4/6Pr/1PNQ4/P1PB1PP1/4RRK1 b - - 0 1',
       best: ['d6h2'],
     },
     {
-      name: 'WAC.009',
+      name: 'WAC.010',
       fen: '2br2k1/2q3rn/p2NppQ1/2p1P3/Pp5R/4P3/1P3PPP/3R2K1 w - - 0 1',
       best: ['h4h7'],
     },
+  ];
+
+  // Needs a ~27-ply search with the current evaluation (the engine rates the position as
+  // roughly +190 until the d-pawn's promotion is inside the horizon). Opt-in: SLOW_TESTS=1.
+  const WAC_DEEP: Tactic[] = [
+    { name: 'WAC.002', fen: '8/7p/5k2/5p2/p1p2P2/Pr1pPK2/1P1R3P/8 b - - 0 1', best: ['b3b2'] },
   ];
 
   for (const t of HAND_CHECKED) {
@@ -197,6 +207,17 @@ describe('tactics', () => {
       const r = run(t.fen, SOLVE_LIMITS);
       expect(t.best).toContain(moveToUci(r.bestMove));
     }, 60_000);
+  }
+
+  for (const t of WAC_DEEP) {
+    it.skipIf(!SLOW)(
+      `solves ${t.name} (deep, SLOW_TESTS=1)`,
+      () => {
+        const r = run(t.fen, DEEP_LIMITS);
+        expect(t.best).toContain(moveToUci(r.bestMove));
+      },
+      600_000,
+    );
   }
 });
 
