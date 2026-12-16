@@ -25,6 +25,49 @@ export function squaresOf(lo: number, hi: number): number[] {
   return result;
 }
 
+const hashScratch = new Int32Array(2);
+
+/**
+ * Fast consistency check (no vitest assertions, so it is cheap enough to call after every
+ * move of a long random playout). Returns a description of the first problem found, or null.
+ * Compares mailbox vs piece/colour/occupancy bitboards and incremental vs recomputed hash.
+ */
+export function boardProblem(board: Board): string | null {
+  const bbLo = new Int32Array(12);
+  const bbHi = new Int32Array(12);
+  const colLo = new Int32Array(2);
+  const colHi = new Int32Array(2);
+  let occLo = 0;
+  let occHi = 0;
+  for (let sq = 0; sq < 64; sq++) {
+    const piece = board.squares[sq];
+    if (piece === NO_PIECE) continue;
+    const color = piece >= 6 ? 1 : 0;
+    bbLo[piece] |= squareLo(sq);
+    bbHi[piece] |= squareHi(sq);
+    colLo[color] |= squareLo(sq);
+    colHi[color] |= squareHi(sq);
+    occLo |= squareLo(sq);
+    occHi |= squareHi(sq);
+  }
+  for (let p = 0; p < 12; p++) {
+    if (bbLo[p] !== board.bbLo[p] || bbHi[p] !== board.bbHi[p]) {
+      return `piece bitboard ${p} disagrees with the mailbox`;
+    }
+  }
+  for (let c = 0; c < 2; c++) {
+    if (colLo[c] !== board.colorLo[c] || colHi[c] !== board.colorHi[c]) {
+      return `colour bitboard ${c} disagrees with the mailbox`;
+    }
+  }
+  if (occLo !== board.occLo || occHi !== board.occHi) return 'occupancy disagrees with the mailbox';
+  board.computeHash(hashScratch);
+  if (hashScratch[0] !== board.hashLo || hashScratch[1] !== board.hashHi) {
+    return 'incremental hash differs from recomputed hash';
+  }
+  return null;
+}
+
 /**
  * Asserts that all redundant board representations agree: mailbox vs piece bitboards vs
  * colour/occupancy bitboards, and incremental hash vs from-scratch hash.
