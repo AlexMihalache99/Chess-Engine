@@ -20,7 +20,11 @@
     "search": "tsx scripts/search.ts",
     "analyze": "tsx scripts/analyze.ts",
     "build-book": "tsx scripts/build-book.ts",
-    "check": "npm run typecheck && npm run lint && npm test"
+    "check": "npm run typecheck && npm run lint && npm test",
+    "make-openings": "tsx scripts/make-openings.ts",
+    "elo": "tsx scripts/elo.ts",
+    "sprt": "bash scripts/sprt.sh",
+    "anchor": "bash scripts/anchor.sh"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",
