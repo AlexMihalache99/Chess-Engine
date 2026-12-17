@@ -70,6 +70,15 @@ describe('parseSan', () => {
     expect(san(captureFen, 'e3')).toBe('e2e3');
     expect(san(captureFen, 'exf3')).toBe('e2f3');
   });
+
+  it('en passant uses the capture marker', () => {
+    const fen = '4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1';
+    expect(san(fen, 'exd6')).toBe('e5d6');
+    expect(san(fen, 'exd6 e.p.')).toBe('');
+    expect(san(fen, 'ed6')).toBe('');
+    expect(san(fen, 'd6')).toBe('');
+    expect(san(fen, 'e6')).toBe('e5e6');
+  });
 });
 
 describe('PGN reading', () => {
@@ -100,6 +109,12 @@ describe('PGN reading', () => {
     expect(games[0]).toMatchObject({ fen: null, result: '1-0' });
     expect(games[0].moves).toHaveLength(8);
     expect(games[1]).toMatchObject({ result: '0-1', moves: ['e4', 'c5', 'Nf3', 'd6'] });
+  });
+
+  it('reads tag values with escaped quotes', () => {
+    const games = extractGames('[Event "A \\"quoted\\" name"]\n[Result "1-0"]\n\n1. e4 1-0\n');
+    expect(games).toHaveLength(1);
+    expect(games[0].result).toBe('1-0');
   });
 
   it('builds a book from games', () => {
@@ -133,11 +148,33 @@ describe('PGN reading', () => {
     expect(duplicated.stats.duplicateGames).toBe(1);
     expect(duplicated.text).toBe(all.text);
   });
+
+  it('games that merely share an opening are not duplicates', () => {
+    const pgn = [
+      '[Result "*"]',
+      '',
+      '1. e4 e5 2. Nf3 Nc6 *',
+      '',
+      '[Result "*"]',
+      '',
+      '1. e4 e5 2. Nf3 Nf6 *',
+      '',
+    ].join('\n');
+    const built = buildBookText(extractGames(pgn), { maxPly: 2, minCount: 1, winnersOnly: false });
+    expect(built.stats.duplicateGames).toBe(0);
+    const start = boardOf();
+    expect(built.text).toContain(`${bookKey(start.hashLo, start.hashHi)} e2e4 2`);
+  });
 });
 
 describe('Book', () => {
   const start = boardOf();
   const key = bookKey(start.hashLo, start.hashHi);
+
+  it('start-position key is stable (existing book files depend on the Zobrist keys)', () => {
+    // If this fails, zobrist.ts or the hashing scheme changed and every book must be rebuilt.
+    expect(key).toBe('a702c3eef6ce66cc');
+  });
 
   it('loads the text format and reports its size', () => {
     const book = Book.fromText(`# comment\n\n${key} e2e4 3\n${key} d2d4 1\n`);
@@ -161,5 +198,16 @@ describe('Book', () => {
     expect(() => Book.fromText('zzzz e2e4 1')).toThrow(/line 1/);
     expect(() => Book.fromText(`# ok\n${key} e2e4 0`)).toThrow(/line 2/);
     expect(() => Book.fromText(`${key} e2e4`)).toThrow(/line 1/);
+  });
+
+  it('rejects weights outside the safe integer range', () => {
+    expect(() => Book.fromText(`${key} e2e4 9007199254740993`)).toThrow(/safe integer/);
+    expect(() => Book.fromText(`${key} e2e4 99999999999999999999`)).toThrow(/line 1/);
+    expect(() => Book.fromText(`${key} e2e4 9007199254740991`)).not.toThrow();
+  });
+
+  it('detects total-weight overflow when probing', () => {
+    const book = Book.fromText(`${key} e2e4 9007199254740991\n${key} d2d4 9007199254740991\n`);
+    expect(() => book.probe(start, () => 0)).toThrow(/safe integer/);
   });
 });

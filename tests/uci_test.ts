@@ -15,6 +15,9 @@ import { makeMove } from '../src/movegen/make.js';
 import { parseMove } from '../src/movegen/notation.js';
 import { ENGINE_AUTHOR, ENGINE_NAME, ENGINE_VERSION } from '../src/uci/engine-info.js';
 import { OPTION_LINES } from '../src/uci/options.js';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { bookKey } from '../src/book/book.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MAIN = path.join(ROOT, 'dist', 'uci', 'main.js');
@@ -394,5 +397,78 @@ describe('shutdown', () => {
     } finally {
       e.kill();
     }
+  });
+
+  describe('opening book', () => {
+    const startBoard = new Board();
+    startBoard.setFen();
+    const startKey = bookKey(startBoard.hashLo, startBoard.hashHi);
+
+    function writeBook(content: string): string {
+      const dir = mkdtempSync(path.join(tmpdir(), 'engine-book-'));
+      const file = path.join(dir, 'test.book');
+      writeFileSync(file, content);
+      return file;
+    }
+
+    it('plays a book move without searching when OwnBook is on', async () => {
+      const file = writeBook(`${startKey} e2e4 1\n`);
+      await withEngine(async (e) => {
+        e.send(`setoption name BookFile value ${file}`);
+        e.send('setoption name OwnBook value true');
+        await e.waitFor((l) => l === 'info string book loaded: 1 positions');
+        e.send('position startpos');
+        e.send('go depth 6');
+        expect(await e.waitFor(isBestmove)).toBe('bestmove e2e4');
+        expect(e.lines).toContain('info string book move');
+        expect(e.lines.some((l) => l.startsWith('info depth'))).toBe(false);
+      });
+    });
+
+    it('searches normally when the position is not in the book', async () => {
+      const file = writeBook(`${startKey} e2e4 1\n`);
+      await withEngine(async (e) => {
+        e.send(`setoption name BookFile value ${file}`);
+        e.send('setoption name OwnBook value true');
+        await e.waitFor((l) => l.startsWith('info string book loaded'));
+        e.send('position startpos moves a2a3');
+        e.send('go depth 3');
+        expect(await e.waitFor(isBestmove)).toMatch(BESTMOVE);
+        expect(e.lines).not.toContain('info string book move');
+        expect(e.lines.some((l) => l.startsWith('info depth'))).toBe(true);
+      });
+    });
+
+    it('a book whose weights overflow is disabled and the search still answers', async () => {
+      const file = writeBook(
+        `${startKey} e2e4 9007199254740991\n${startKey} d2d4 9007199254740991\n`,
+      );
+      await withEngine(async (e) => {
+        e.send(`setoption name BookFile value ${file}`);
+        e.send('setoption name OwnBook value true');
+        await e.waitFor((l) => l.startsWith('info string book loaded'));
+        e.send('position startpos');
+        e.send('go depth 3');
+        expect(await e.waitFor(isBestmove)).toMatch(BESTMOVE);
+        expect(e.lines.some((l) => l.startsWith('info string book disabled'))).toBe(true);
+        // The book stays disabled and later moves are searched as usual.
+        const from = e.mark();
+        e.send('position startpos moves e2e4');
+        e.send('go depth 2');
+        expect(await e.waitFor(isBestmove, from)).toMatch(BESTMOVE);
+      });
+    });
+
+    it('a malformed book file is reported and ignored', async () => {
+      const file = writeBook('this is not a book\n');
+      await withEngine(async (e) => {
+        e.send(`setoption name BookFile value ${file}`);
+        e.send('setoption name OwnBook value true');
+        await e.waitFor((l) => l.startsWith('info string book error: book line 1'));
+        e.send('position startpos');
+        e.send('go depth 2');
+        expect(await e.waitFor(isBestmove)).toMatch(BESTMOVE);
+      });
+    });
   });
 });

@@ -18,6 +18,11 @@ export interface BuildOptions {
   minCount: number;
   /** In decisive games, count only the winner's moves (draws and unknown results count fully). */
   winnersOnly: boolean;
+  /**
+   * Keep only the N most frequent moves per position (applied after minCount; ties are broken
+   * by move text so the result is deterministic). Omitted or 0 keeps every move.
+   */
+  maxMoves?: number;
 }
 
 export interface BuildStats {
@@ -27,12 +32,19 @@ export interface BuildStats {
   unparsedGames: number;
   positions: number;
   entries: number;
+  /** Entries removed by the maxMoves limit. */
+  trimmedEntries: number;
 }
 
 export function buildBookText(
   games: readonly PgnGame[],
   options: BuildOptions,
 ): { text: string; stats: BuildStats } {
+  const maxMoves = options.maxMoves ?? 0;
+  if (!Number.isInteger(maxMoves) || maxMoves < 0) {
+    throw new RangeError('maxMoves must be a non-negative integer');
+  }
+
   const counts = new Map<string, Map<string, number>>();
   const board = new Board();
   let skippedGames = 0;
@@ -76,17 +88,21 @@ export function buildBookText(
 
   const lines: string[] = [
     '# JokerAssassin opening book (format v1): <position key> <uci move> <weight>',
-    `# maxPly=${options.maxPly} minCount=${options.minCount} winnersOnly=${options.winnersOnly}`,
+    `# maxPly=${options.maxPly} minCount=${options.minCount} ` +
+      `maxMoves=${maxMoves > 0 ? maxMoves : 'all'} winnersOnly=${options.winnersOnly}`,
   ];
   let positions = 0;
   let entries = 0;
+  let trimmedEntries = 0;
   for (const key of [...counts.keys()].sort()) {
     const kept = [...(counts.get(key) ?? new Map<string, number>()).entries()]
       .filter(([, count]) => count >= options.minCount)
       .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
     if (kept.length === 0) continue;
+    const limited = maxMoves > 0 ? kept.slice(0, maxMoves) : kept;
+    trimmedEntries += kept.length - limited.length;
     positions++;
-    for (const [uci, count] of kept) {
+    for (const [uci, count] of limited) {
       lines.push(`${key} ${uci} ${count}`);
       entries++;
     }
@@ -94,6 +110,14 @@ export function buildBookText(
 
   return {
     text: `${lines.join('\n')}\n`,
-    stats: { games: games.length, skippedGames, duplicateGames, unparsedGames, positions, entries },
+    stats: {
+      games: games.length,
+      skippedGames,
+      duplicateGames,
+      unparsedGames,
+      positions,
+      entries,
+      trimmedEntries,
+    },
   };
 }

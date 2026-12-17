@@ -3,7 +3,8 @@
  *
  * All output goes through the `write` hook (one call per line) so the class has no direct I/O.
  * handleLine() never throws: an exception while handling a command becomes an `info string`
- * line and the engine keeps running.
+ * line and the engine keeps running. A failing `go` still answers with a legal `bestmove`,
+ * so the GUI is never left waiting.
  */
 
 import { readFileSync } from 'node:fs';
@@ -75,6 +76,10 @@ export class UciEngine {
       this.dispatch(raw);
     } catch (error) {
       this.write(`info string error: ${errorMessage(error)}`);
+      // A GUI that sent `go` is waiting for a bestmove: never leave it hanging.
+      if (raw.trim().split(/\s+/)[0] === 'go' && !this.searching) {
+        this.write(formatBestMove(this.fallbackMove()));
+      }
     }
   }
 
@@ -196,7 +201,7 @@ export class UciEngine {
 
     const infinite = isInfiniteSearch(params);
     if (this.options.ownBook && this.book !== null && !infinite) {
-      const bookMove = this.book.probe(this.board);
+      const bookMove = this.probeBook();
       if (bookMove !== 0) {
         this.write('info string book move');
         this.write(formatBestMove(bookMove));
@@ -212,13 +217,15 @@ export class UciEngine {
       hardTimeMs: time.hardTimeMs,
     };
 
-    this.searching = true;
     this.stopRequested = false;
     this.holdBestMove = infinite;
     this.heldBestMove = null;
     // Reset BEFORE posting `go`, so a `stop` arriving later is never overwritten.
     Atomics.store(this.stopFlag, 0, 0);
     this.send({ type: 'go', fen: this.startFen, moves: this.moves, limits });
+    // Set only after the message is really sent: if send() throws, handleLine() answers with a
+    // fallback bestmove and the engine is not left stuck in the "searching" state.
+    this.searching = true;
   }
 
   private cmdStop(): void {
@@ -272,8 +279,8 @@ export class UciEngine {
       this.write('info string perft ignored: search in progress');
       return;
     }
-    this.searching = true;
     this.send({ type: 'perft', fen: this.startFen, moves: this.moves, depth, divide });
+    this.searching = true;
   }
 
   private cmdDisplay(): void {
@@ -303,10 +310,32 @@ export class UciEngine {
     }
   }
 
+  /**
+   * Book lookup that can never prevent a search: any failure disables the book for the rest of
+   * the session and reports "no book move", so the caller falls back to searching.
+   */
+  private probeBook(): number {
+    if (this.book === null) return 0;
+    try {
+      return this.book.probe(this.board);
+    } catch (error) {
+      this.write(`info string book disabled: ${errorMessage(error)}`);
+      this.book = null;
+      return 0;
+    }
+  }
+
   // ---- worker management --------------------------------------------------------------------
 
   private send(message: ToWorker): void {
     this.worker.postMessage(message);
+  }
+
+  /** First legal move of the current position, or 0 if there is none. */
+  private fallbackMove(): number {
+    const list = new MoveList();
+    generateMoves(this.board, list);
+    return list.count > 0 ? list.moves[0] : 0;
   }
 
   private createWorker(): Worker {
@@ -330,9 +359,7 @@ export class UciEngine {
   private recover(): void {
     if (this.searching) {
       this.searching = false;
-      const list = new MoveList();
-      generateMoves(this.board, list);
-      this.write(formatBestMove(list.count > 0 ? list.moves[0] : 0));
+      this.write(formatBestMove(this.fallbackMove()));
     }
     for (const waiter of this.pongWaiters.values()) waiter();
     this.pongWaiters.clear();
