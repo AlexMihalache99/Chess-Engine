@@ -22,14 +22,21 @@ export function tokenizeMovetext(movetext: string): string[] {
       if (depth > 0) depth--;
     } else if (depth === 0) withoutVariations += ch;
   }
-  text = withoutVariations.replace(/\$\d+/g, ' ').replace(/\d+\.+/g, ' ');
+  text = withoutVariations
+    .replace(/\$\d+/g, ' ')
+    .replace(/\d+\.+/g, ' ')
+    // Some exporters emit NAGs and the en-passant marker as standalone tokens.
+    .replace(/(^|\s)[!?]+(?=\s|$)/g, ' ')
+    .replace(/\s+e\.p\.(?=\s|$)/gi, ' ');
   return text.split(/\s+/).filter((token) => token !== '' && !RESULT_TOKENS.has(token));
 }
 
 function tagValue(tags: readonly string[], name: string): string | null {
   for (const tag of tags) {
-    const match = /^\[(\w+)\s+"([^"]*)"\]/.exec(tag);
-    if (match !== null && match[1].toLowerCase() === name.toLowerCase()) return match[2];
+    const match = /^\[(\w+)\s+"((?:\\.|[^"\\])*)"\]$/.exec(tag);
+    if (match !== null && match[1].toLowerCase() === name.toLowerCase()) {
+      return match[2].replace(/\\([\\"])/g, '$1');
+    }
   }
   return null;
 }

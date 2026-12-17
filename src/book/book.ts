@@ -45,7 +45,9 @@ export class Book {
         );
       }
       const weight = Number(match[3]);
-      if (weight <= 0) throw new Error(`book line ${i + 1}: weight must be positive`);
+      if (!Number.isSafeInteger(weight) || weight <= 0) {
+        throw new Error(`book line ${i + 1}: weight must be a positive safe integer`);
+      }
       let list = book.entries.get(match[1]);
       if (list === undefined) {
         list = [];
@@ -70,6 +72,9 @@ export class Book {
       if (move !== 0) {
         legal.push({ move, weight: entry.weight });
         total += entry.weight;
+        if (!Number.isSafeInteger(total)) {
+          throw new Error('opening-book weights exceed the safe integer range for this position');
+        }
       }
     }
     if (legal.length === 0) return 0;

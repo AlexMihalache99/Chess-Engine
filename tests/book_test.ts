@@ -57,9 +57,18 @@ describe('parseSan', () => {
   });
 
   it('pawn captures', () => {
-    expect(san('rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 2', 'exd5')).toBe(
-      'e4d5',
-    );
+    const fen = 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 2';
+    expect(san(fen, 'exd5')).toBe('e4d5');
+    expect(san(fen, 'ed5')).toBe('');
+    expect(san(fen, 'xd5')).toBe('');
+  });
+
+  it('requires the SAN capture marker to match the actual move', () => {
+    expect(san(undefined, 'Nxf3')).toBe('');
+    expect(san(undefined, 'Nf3')).toBe('g1f3');
+    const captureFen = '4k3/8/8/8/8/5p2/4P3/4K3 w - - 0 1';
+    expect(san(captureFen, 'e3')).toBe('e2e3');
+    expect(san(captureFen, 'exf3')).toBe('e2f3');
   });
 });
 
@@ -82,6 +91,7 @@ describe('PGN reading', () => {
       tokenizeMovetext('1. e4 e5 2. Nf3 {a comment} Nc6 3. Bb5 (3. Bc4 Bc5) a6 $1 4. Ba4 Nf6 1-0'),
     ).toEqual(['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6', 'Ba4', 'Nf6']);
     expect(tokenizeMovetext('1.e4 e5 1/2-1/2')).toEqual(['e4', 'e5']);
+    expect(tokenizeMovetext('1. e4 e5 ! 2. Nf3 e.p. Nc6')).toEqual(['e4', 'e5', 'Nf3', 'Nc6']);
   });
 
   it('splits games and reads tags', () => {
@@ -114,6 +124,14 @@ describe('PGN reading', () => {
     const strict = buildBookText(games, { maxPly: 4, minCount: 2, winnersOnly: false });
     expect(strict.text).toContain(`${startKey} e2e4 2`);
     expect(strict.text).not.toContain('e7e5');
+
+    const duplicated = buildBookText([...games, games[0]], {
+      maxPly: 4,
+      minCount: 1,
+      winnersOnly: false,
+    });
+    expect(duplicated.stats.duplicateGames).toBe(1);
+    expect(duplicated.text).toBe(all.text);
   });
 });
 

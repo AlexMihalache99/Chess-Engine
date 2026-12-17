@@ -23,6 +23,7 @@ export interface BuildOptions {
 export interface BuildStats {
   games: number;
   skippedGames: number;
+  duplicateGames: number;
   unparsedGames: number;
   positions: number;
   entries: number;
@@ -36,8 +37,16 @@ export function buildBookText(
   const board = new Board();
   let skippedGames = 0;
   let unparsedGames = 0;
+  let duplicateGames = 0;
+  const seenGames = new Set<string>();
 
   for (const game of games) {
+    const fingerprint = `${game.fen ?? 'start'}|${game.result ?? '*'}|${game.moves.join(' ')}`;
+    if (seenGames.has(fingerprint)) {
+      duplicateGames++;
+      continue;
+    }
+    seenGames.add(fingerprint);
     if (game.fen !== null) {
       skippedGames++; // games from custom start positions do not belong in a book
       continue;
@@ -66,7 +75,7 @@ export function buildBookText(
   }
 
   const lines: string[] = [
-    '# TsChess opening book (format v1): <position key> <uci move> <weight>',
+    '# JokerAssassin opening book (format v1): <position key> <uci move> <weight>',
     `# maxPly=${options.maxPly} minCount=${options.minCount} winnersOnly=${options.winnersOnly}`,
   ];
   let positions = 0;
@@ -85,6 +94,6 @@ export function buildBookText(
 
   return {
     text: `${lines.join('\n')}\n`,
-    stats: { games: games.length, skippedGames, unparsedGames, positions, entries },
+    stats: { games: games.length, skippedGames, duplicateGames, unparsedGames, positions, entries },
   };
 }

@@ -21,6 +21,7 @@ import {
   FLAG_CASTLE_Q,
   MoveList,
   moveFlags,
+  isCapture,
   moveFrom,
   movePromo,
   moveTo,
@@ -36,7 +37,7 @@ const PIECE_BY_LETTER: Record<string, PieceType> = {
   K: KING,
 };
 
-const SAN_PATTERN = /^([NBRQK])?([a-h])?([1-8])?x?([a-h][1-8])(?:=?([NBRQ]))?$/;
+const SAN_PATTERN = /^([NBRQK])?([a-h])?([1-8])?(x)?([a-h][1-8])(?:=?([NBRQ]))?$/;
 
 function findCastle(list: MoveList, flag: number): number {
   for (let i = 0; i < list.count; i++) {
@@ -59,8 +60,12 @@ export function parseSan(board: Board, san: string): number {
   const type = match[1] === undefined ? PAWN : PIECE_BY_LETTER[match[1]];
   const fromFile = match[2];
   const fromRank = match[3];
-  const to = parseSquare(match[4]);
-  const promo = match[5] === undefined ? 0 : PIECE_BY_LETTER[match[5]];
+  const isSanCapture = match[4] !== undefined;
+  const to = parseSquare(match[5]);
+  const promo = match[6] === undefined ? 0 : PIECE_BY_LETTER[match[6]];
+  // Pawn captures must identify their origin file (exd5, not xd5).
+
+  if (type === PAWN && isSanCapture && fromFile === undefined) return 0;
 
   let found = 0;
   let count = 0;
@@ -69,6 +74,7 @@ export function parseSan(board: Board, san: string): number {
     const flags = moveFlags(move);
     if (flags === FLAG_CASTLE_K || flags === FLAG_CASTLE_Q) continue;
     if (moveTo(move) !== to || movePromo(move) !== promo) continue;
+    if (isCapture(move) !== isSanCapture) continue;
     const from = moveFrom(move);
     if (typeOf(board.squares[from]) !== type) continue;
     if (fromFile !== undefined && (from & 7) !== fromFile.charCodeAt(0) - 97) continue;
