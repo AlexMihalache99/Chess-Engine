@@ -2,6 +2,7 @@
   "name": "chess-engine",
   "version": "0.1.0",
   "description": "A from-scratch bitboard chess engine in TypeScript with a UCI interface",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "engines": {
@@ -37,7 +38,6 @@
     "tsx": "^4.19.0",
     "typescript": "^5.6.0",
     "typescript-eslint": "^8.0.0",
-    "vitest": "^4.1.12",
-    "license": "MIT"
+    "vitest": "^4.1.12"
   }
 }
