@@ -32,7 +32,7 @@
     "additional_lines_rgx": [],
     "event_name": "Fastchess Tournament",
     "site": "?",
-    "file": "/Users/alexandrumihalache/.chess-engine-sprt/runs/anchor-20261217-152904/games.pgn",
+    "file": "/Users/alexandrumihalache/.chess-engine-sprt/runs/anchor-20261217-190737/games.pgn",
     "notation": 0,
     "append_file": true,
     "track_nodes": false,
@@ -96,7 +96,7 @@
       "restart": false,
       "options": [
         ["Hash", "16"],
-        ["Move Overhead", "100"]
+        ["Move Overhead", "20"]
       ],
       "limit": {
         "tc": {
@@ -119,7 +119,7 @@
       "restart": false,
       "options": [
         ["UCI_LimitStrength", "true"],
-        ["UCI_Elo", "2000"],
+        ["UCI_Elo", "2600"],
         ["Threads", "1"]
       ],
       "limit": {
@@ -138,15 +138,15 @@
   ],
   "stats": {
     "new vs anchor": {
-      "wins": 90,
-      "losses": 9,
-      "draws": 1,
-      "penta_WW": 41,
-      "penta_WD": 1,
-      "penta_WL": 7,
-      "penta_DD": 0,
-      "penta_LD": 0,
-      "penta_LL": 1
+      "wins": 54,
+      "losses": 39,
+      "draws": 7,
+      "penta_WW": 14,
+      "penta_WD": 3,
+      "penta_WL": 23,
+      "penta_DD": 1,
+      "penta_LD": 2,
+      "penta_LL": 7
     }
   }
 }

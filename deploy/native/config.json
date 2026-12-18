@@ -1,0 +1,33 @@
+{
+  "baseUrl": "https://lichess.org",
+  "engine": {
+    "options": {
+      "Hash": 64,
+      "Move Overhead": 200,
+      "OwnBook": true,
+      "BookFile": "/config/book.txt"
+    }
+  },
+  "challenge": {
+    "concurrency": 1,
+    "acceptBots": true,
+    "acceptHumans": true,
+    "variants": ["standard"],
+    "speeds": ["bullet", "blitz", "rapid"],
+    "modes": ["casual"],
+    "minBaseSec": 0,
+    "maxBaseSec": 900,
+    "maxIncrementSec": 10,
+    "maxGamesPerUser": 2,
+    "blockList": []
+  },
+  "game": {
+    "abortTimeSec": 30,
+    "greeting": {
+      "hello": "Hi! I'm {me}, a home-made engine. Good luck!",
+      "goodbye": "Good game!"
+    },
+    "resign": { "enabled": false, "scoreCp": -1000, "moves": 3 },
+    "draw": { "offer": true, "accept": true, "scoreCp": 0, "moves": 10, "maxPieces": 10 }
+  }
+}

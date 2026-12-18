@@ -24,7 +24,8 @@
     "make-openings": "tsx scripts/make-openings.ts",
     "elo": "tsx scripts/elo.ts",
     "sprt": "bash scripts/sprt.sh",
-    "anchor": "bash scripts/anchor.sh"
+    "anchor": "bash scripts/anchor.sh",
+    "lichess": "node dist/lichess/main.js"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",

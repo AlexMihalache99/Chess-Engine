@@ -1,0 +1,31 @@
+# Option B without Docker. Install to /etc/systemd/system/chess-bot-native.service
+# Layout assumed:
+#   /opt/chess-engine   this repository, built (npm ci && npm run build)
+#   /etc/chess-bot/env          LICHESS_BOT_TOKEN=...   (chmod 600, owner root)
+#   /etc/chess-bot/config.json  copy of deploy/native/config.json (set BookFile to a real path)
+# Adjust the node path if `which node` says something else.
+
+[Unit]
+Description=Chess engine on Lichess (native TypeScript client)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=chessbot
+Group=chessbot
+WorkingDirectory=/opt/chess-engine
+EnvironmentFile=/etc/chess-bot/env
+ExecStart=/usr/bin/node /opt/chess-engine/dist/lichess/main.js run --config /etc/chess-bot/config.json
+Restart=always
+RestartSec=10
+# First SIGINT: stop accepting challenges and finish the running games.
+KillSignal=SIGINT
+TimeoutStopSec=900
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

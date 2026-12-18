@@ -1,0 +1,32 @@
+# Option A without Docker. Install to /etc/systemd/system/chess-bot.service
+# Layout assumed:
+#   /opt/chess-engine   this repository, built (npm ci && npm run build)
+#   /opt/lichess-bot    lichess-bot checkout with its venv
+#   /etc/chess-bot/env          LICHESS_BOT_TOKEN=...   (chmod 600, owner root)
+#   /etc/chess-bot/config.yml   copy of deploy/lichess-bot/config.yml with the paths adjusted
+
+[Unit]
+Description=Chess engine on Lichess (lichess-bot bridge)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=chessbot
+Group=chessbot
+WorkingDirectory=/opt/lichess-bot
+EnvironmentFile=/etc/chess-bot/env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/lichess-bot/venv/bin/python lichess-bot.py --config /etc/chess-bot/config.yml
+Restart=always
+RestartSec=10
+# SIGINT makes lichess-bot finish the running games first (quit_after_all_games_finish: true).
+KillSignal=SIGINT
+TimeoutStopSec=900
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

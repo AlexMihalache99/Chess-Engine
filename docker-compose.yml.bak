@@ -1,0 +1,47 @@
+# Run exactly one of the two services:
+#   docker compose --profile bridge up -d --build     (lichess-bot + this engine, Option A)
+#   docker compose --profile native up -d --build     (native TypeScript client, Option B)
+# The token comes from .env (copy .env.example). Never run two bots with the same token at once.
+
+x-common: &common
+  restart: unless-stopped
+  init: true
+  env_file: .env
+  # `docker compose stop` sends SIGINT; the bot then finishes the running games (up to this long).
+  stop_grace_period: 15m
+  logging:
+    driver: json-file
+    options:
+      max-size: '10m'
+      max-file: '5'
+  # Optional resource limits:
+  # mem_limit: 1g
+  # cpus: 2
+
+services:
+  bridge:
+    <<: *common
+    profiles: ['bridge']
+    image: chess-engine-bot:bridge
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+      target: bridge
+    volumes:
+      - ./deploy/lichess-bot:/config:ro
+      - bot-data:/data
+
+  native:
+    <<: *common
+    profiles: ['native']
+    image: chess-engine-bot:native
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+      target: native
+    volumes:
+    - ./deploy/native:/config:ro
+    - ./book.txt:/config/book.txt:ro
+
+volumes:
+  bot-data:

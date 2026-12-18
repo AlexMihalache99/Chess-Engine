@@ -1,0 +1,83 @@
+# lichess-bot configuration for this engine (Option A).
+# The paths below are the ones used inside the Docker image. For a bare-metal install, change
+#   /opt/engine  -> the folder of this repository (it must contain dist/ after `npm run build`)
+#   /config      -> the folder that holds this file and book.txt
+# The token is NOT stored here: set the LICHESS_BOT_TOKEN environment variable instead.
+
+token: 'set-with-LICHESS_BOT_TOKEN' # overridden by $LICHESS_BOT_TOKEN
+url: 'https://lichess.org/'
+
+engine:
+  # The engine is a Node program, so lichess-bot starts it as:  node /opt/engine/dist/uci/main.js
+  dir: '/opt/engine/dist/uci'
+  name: 'main.js'
+  interpreter: 'node'
+  working_dir: '/opt/engine'
+  protocol: 'uci'
+  ponder: false # the engine does not support pondering
+  silence_stderr: false
+
+  polyglot:
+    enabled: false # the engine has its own book (OwnBook / BookFile below)
+
+  draw_or_resign:
+    resign_enabled: false
+    offer_draw_enabled: true
+    offer_draw_score: 0
+    offer_draw_moves: 10
+    offer_draw_pieces: 10
+
+  # Only list options this engine really has (it prints them for the `uci` command).
+  uci_options:
+    Move Overhead: 100
+    Hash: 128
+    Threads: 1
+    OwnBook: true
+    BookFile: '/config/book.txt'
+
+abort_time: 30
+fake_think_time: false
+rate_limiting_delay: 0
+# lichess-bot subtracts its own overhead from the clock in addition to the engine's
+# "Move Overhead" above. Raise both if the bot flags.
+move_overhead: 300
+max_takebacks_accepted: 0
+quit_after_all_games_finish: true # Ctrl-C / SIGINT finishes the running games first
+
+correspondence:
+  move_time: 60
+  checkin_period: 300
+  disconnect_time: 150
+  ponder: false
+
+challenge:
+  concurrency: 1
+  sort_by: 'best'
+  preference: 'none'
+  accept_bot: true
+  only_bot: false
+  max_increment: 10
+  min_increment: 0
+  max_base: 900
+  min_base: 0
+  variants:
+    - standard
+  time_controls: # Lichess does not allow bots to play ultraBullet
+    - bullet
+    - blitz
+    - rapid
+  modes:
+    - casual # add "rated" after the casual test games went well
+  max_simultaneous_games_per_user: 2
+
+greeting:
+  hello: "Hi! I'm {me}, a home-made engine. Good luck! Type !help for a list of commands I can respond to."
+  goodbye: 'Good game!'
+  hello_spectators: "Hi! I'm {me}. Type !help for a list of commands I can respond to."
+  goodbye_spectators: 'Thanks for watching!'
+
+pgn_directory: '/data/game_records'
+pgn_file_grouping: 'game'
+
+matchmaking:
+  allow_matchmaking: false

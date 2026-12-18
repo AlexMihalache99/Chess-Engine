@@ -1,0 +1,13 @@
+.git
+.github
+.env
+node_modules
+dist
+coverage
+docs
+tests
+scripts
+openings
+pgn
+*.pgn
+*.logLiChess_token.txt

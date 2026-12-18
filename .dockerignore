@@ -1,0 +1,15 @@
+.git
+.github
+.env
+node_modules
+dist
+coverage
+docs
+tests
+scripts
+openings
+pgn
+*.pgn
+*.log
+/LiChess_token.txt
+deploy/.env
