@@ -55,7 +55,7 @@ Settings are environment variables:
 | `ELO0`, `ELO1`  | `0`, `5`               | hypotheses: H0 "gain <= ELO0", H1 "gain >= ELO1"      |
 | `ALPHA`, `BETA` | `0.05`, `0.05`         | error rates (false accept of H1 / false accept of H0) |
 | `OPENINGS`      | `openings/random8.epd` | EPD file                                              |
-| `CONCURRENCY`   | CPU count - 1          | parallel games (use the number of fast cores)         |
+| `CONCURRENCY`   | fast cores - 2         | parallel games (see `scripts/lib/cpu.sh`)             |
 | `HASH`          | `16`                   | MB per engine                                         |
 | `OVERHEAD`      | `20`                   | engine Move Overhead in ms (empty = engine default)   |
 | `ROUNDS`        | `100000`               | upper limit; one round = 2 games with swapped colours |
