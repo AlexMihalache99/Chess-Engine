@@ -1,0 +1,22 @@
+[Event "casual blitz game"]
+[Site "https://lichess.org/game/0WXzAA7K"]
+[Date "2026.12.18"]
+[Round "-"]
+[White "Anonymous"]
+[Black "JokerAssassinBot"]
+[Result "0-1"]
+[GameId "0WXzAA7K"]
+[UTCDate "2026.12.18"]
+[UTCTime "04:50:52"]
+[WhiteElo "?"]
+[BlackElo "3000"]
+[BlackTitle "BOT"]
+[Variant "Standard"]
+[TimeControl "180+2"]
+[ECO "B23"]
+[Opening "Sicilian Defense: Closed, Traditional"]
+[Termination "Normal"]
+
+1. e4 { [%clk 0:03:00] } 1... c5 { [%clk 0:03:00] } 2. Nc3 { [%clk 0:02:52] } 2... Nc6 { [%clk 0:02:49] } 3. Nf3 { [%clk 0:02:43] } 3... Nf6 { [%clk 0:02:39] } 4. d3 { [%clk 0:02:43] } 4... e5 { [%clk 0:02:33] } 5. Be3 { [%clk 0:02:43] } 5... d6 { [%clk 0:02:28] } 6. h3 { [%clk 0:02:43] } 6... Be6 { [%clk 0:02:22] } 7. d4 { [%clk 0:02:44] } 7... cxd4 { [%clk 0:02:18] } 8. Nxd4 { [%clk 0:02:38] } 8... exd4 { [%clk 0:02:07] } 9. Bxd4 { [%clk 0:02:40] } 9... Be7 { [%clk 0:02:03] } 10. Bb5 { [%clk 0:02:34] } 10... O-O { [%clk 0:01:56] } 11. e5 { [%clk 0:02:28] } 11... dxe5 { [%clk 0:01:50] } 12. Bxc6 { [%clk 0:02:29] } 12... exd4 { [%clk 0:01:44] } 13. Bxb7 { [%clk 0:02:27] } 13... Rb8 { [%clk 0:01:41] } 14. O-O { [%clk 0:02:18] } 14... dxc3 { [%clk 0:01:34] } 15. Qxd8 { [%clk 0:02:17] } 15... Rfxd8 { [%clk 0:01:27] } 16. Bc6 { [%clk 0:02:17] } 16... cxb2 { [%clk 0:01:22] } 17. Rab1 { [%clk 0:02:17] } 17... Bxa2 { [%clk 0:01:19] } 18. Ra1 { [%clk 0:02:17] } 18... Bc4 { [%clk 0:01:15] } 19. Rab1 { [%clk 0:02:10] } 19... Bxf1 { [%clk 0:01:07] } 20. Kxf1 { [%clk 0:02:08] } 20... Rd2 { [%clk 0:01:05] } 21. Be4 { [%clk 0:02:05] } 21... Nxe4 { [%clk 0:01:01] } 22. Rxb2 { [%clk 0:02:04] } 22... Rxf2+ { [%clk 0:01:01] } 23. Kg1 { [%clk 0:02:03] } 23... Rxb2 { [%clk 0:01:03] } 24. Kh1 { [%clk 0:02:01] } 24... Rb1+ { [%clk 0:01:05] } 25. Kh2 { [%clk 0:02:01] } 25... Bd6# { [%clk 0:01:05] } 0-1
+
+

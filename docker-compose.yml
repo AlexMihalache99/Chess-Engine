@@ -40,8 +40,8 @@ services:
       dockerfile: deploy/Dockerfile
       target: native
     volumes:
-    - ./deploy/native:/config:ro
-    - ./book.txt:/config/book.txt:ro
+      - ./deploy/native:/config:ro
+      - ./book.txt:/config/book.txt:ro
 
 volumes:
   bot-data:
