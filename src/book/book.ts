@@ -94,5 +94,5 @@ export class Book {
     }
 
     return weighted[weighted.length - 1].move;
-    }
+  }
 }

@@ -222,7 +222,7 @@ export class UciEngine {
       this.options.moveOverhead,
       fastOpening,
     );
-    
+
     const limits: SearchLimits = {
       maxDepth: params.depth ?? (params.mate !== undefined ? params.mate * 2 : 0),
       maxNodes: params.nodes ?? 0,
