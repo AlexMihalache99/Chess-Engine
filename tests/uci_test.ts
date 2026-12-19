@@ -439,19 +439,24 @@ describe('shutdown', () => {
       });
     });
 
-    it('a book whose weights overflow is disabled and the search still answers', async () => {
+    it('handles large valid book weights and the search still answers', async () => {
       const file = writeBook(
         `${startKey} e2e4 9007199254740991\n${startKey} d2d4 9007199254740991\n`,
       );
+
       await withEngine(async (e) => {
         e.send(`setoption name BookFile value ${file}`);
         e.send('setoption name OwnBook value true');
         await e.waitFor((l) => l.startsWith('info string book loaded'));
+
+        // The large weights are valid and should not disable the book.
         e.send('position startpos');
         e.send('go depth 3');
         expect(await e.waitFor(isBestmove)).toMatch(BESTMOVE);
-        expect(e.lines.some((l) => l.startsWith('info string book disabled'))).toBe(true);
-        // The book stays disabled and later moves are searched as usual.
+        expect(e.lines.some((l) => l.startsWith('info string book move'))).toBe(true);
+        expect(e.lines.some((l) => l.startsWith('info string book disabled'))).toBe(false);
+
+        // A position absent from the book must still be searched normally.
         const from = e.mark();
         e.send('position startpos moves e2e4');
         e.send('go depth 2');

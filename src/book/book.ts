@@ -65,24 +65,34 @@ export class Book {
   probe(board: Board, rng: () => number = Math.random): number {
     const list = this.entries.get(bookKey(board.hashLo, board.hashHi));
     if (list === undefined) return 0;
+
     const legal: Array<{ move: number; weight: number }> = [];
-    let total = 0;
+    let maxWeight = 0;
+
     for (const entry of list) {
       const move = parseMove(board, entry.move);
       if (move !== 0) {
         legal.push({ move, weight: entry.weight });
-        total += entry.weight;
-        if (!Number.isSafeInteger(total)) {
-          throw new Error('opening-book weights exceed the safe integer range for this position');
-        }
+        if (entry.weight > maxWeight) maxWeight = entry.weight;
       }
     }
+
     if (legal.length === 0) return 0;
+
+    // Compress source-game frequencies to favor less common alternatives.
+    let total = 0;
+    const weighted = legal.map((candidate) => {
+      const weight = Math.sqrt(candidate.weight / maxWeight);
+      total += weight;
+      return { move: candidate.move, weight };
+    });
+
     let r = rng() * total;
-    for (const candidate of legal) {
+    for (const candidate of weighted) {
       if (r < candidate.weight) return candidate.move;
       r -= candidate.weight;
     }
-    return legal[legal.length - 1].move;
-  }
+
+    return weighted[weighted.length - 1].move;
+    }
 }

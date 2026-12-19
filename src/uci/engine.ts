@@ -12,6 +12,7 @@ import { Worker } from 'node:worker_threads';
 import { Book, bookKey } from '../book/book.js';
 import { Board } from '../core/board.js';
 import { START_FEN } from '../core/fen.js';
+import { WHITE } from '../core/types.js';
 import { evaluate } from '../eval/eval.js';
 import { MoveList } from '../movegen/move.js';
 import { generateMoves } from '../movegen/movegen.js';
@@ -209,7 +210,19 @@ export class UciEngine {
       }
     }
 
-    const time = computeTimeLimits(params, this.board.sideToMove, this.options.moveOverhead);
+    const sideTime = this.board.sideToMove === WHITE ? params.wtime : params.btime;
+
+    // Use a smaller budget in the first 16 plies of longer clock games.
+    // Normal time management takes over after the opening phase or below 5 minutes.
+    const fastOpening = this.moves.length < 16 && (sideTime ?? 0) >= 300_000;
+
+    const time = computeTimeLimits(
+      params,
+      this.board.sideToMove,
+      this.options.moveOverhead,
+      fastOpening,
+    );
+    
     const limits: SearchLimits = {
       maxDepth: params.depth ?? (params.mate !== undefined ? params.mate * 2 : 0),
       maxNodes: params.nodes ?? 0,

@@ -188,6 +188,14 @@ describe('Book', () => {
     expect(book.probe(start, () => 0.5)).toBe(parseMove(start, 'e2e4'));
   });
 
+  it('compresses book weights to increase opening variety', () => {
+    const book = Book.fromText(`${key} e2e4 9\n${key} d2d4 1\n`);
+
+    // Square-root weighting turns 9:1 source frequencies into 3:1 selection weights.
+    expect(moveToUci(book.probe(start, () => 0.74))).toBe('e2e4');
+    expect(moveToUci(book.probe(start, () => 0.76))).toBe('d2d4');
+  });
+
   it('returns 0 for unknown positions', () => {
     const book = Book.fromText(`${key} e2e4 1\n`);
     const other = boardOf('4k3/8/8/8/8/8/8/4K3 w - - 0 1');
@@ -206,8 +214,10 @@ describe('Book', () => {
     expect(() => Book.fromText(`${key} e2e4 9007199254740991`)).not.toThrow();
   });
 
-  it('detects total-weight overflow when probing', () => {
+  it('handles large valid weights without overflowing when probing', () => {
     const book = Book.fromText(`${key} e2e4 9007199254740991\n${key} d2d4 9007199254740991\n`);
-    expect(() => book.probe(start, () => 0)).toThrow(/safe integer/);
+
+    expect(moveToUci(book.probe(start, () => 0))).toBe('e2e4');
+    expect(moveToUci(book.probe(start, () => 0.99))).toBe('d2d4');
   });
 });

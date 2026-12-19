@@ -31,6 +31,7 @@ export function computeTimeLimits(
   params: GoParams,
   sideToMove: number,
   moveOverhead: number,
+  fastOpening = false,
 ): TimeLimits {
   if (params.movetime !== undefined) {
     const t = Math.max(1, params.movetime - moveOverhead);
@@ -46,7 +47,8 @@ export function computeTimeLimits(
   const movesToGo =
     params.movestogo !== undefined && params.movestogo > 0 ? Math.min(params.movestogo, 40) : 30;
 
-  const rawSoft = Math.min(avail / movesToGo + increment * 0.75, avail * 0.4);
+  const normalSoft = Math.min(avail / movesToGo + increment * 0.75, avail * 0.4);
+  const rawSoft = fastOpening ? normalSoft * 0.5 : normalSoft;
   const hardCap = Math.max(1, Math.floor(avail * 0.8));
   const hard = Math.max(1, Math.min(Math.floor(rawSoft * 3), hardCap));
   const soft = Math.max(1, Math.min(Math.floor(rawSoft), hard));
