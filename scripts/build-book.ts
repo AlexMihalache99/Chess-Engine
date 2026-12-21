@@ -60,13 +60,17 @@ function parseArgs(args: string[]) {
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     const numericOptions = [
-      '--max-ply', '--min-count', '--max-moves',
-      '--practical-weight', '--reference-weight',
+      '--max-ply',
+      '--min-count',
+      '--max-moves',
+      '--practical-weight',
+      '--reference-weight',
     ];
 
     if (numericOptions.includes(arg)) {
       const value = args[++i];
-      if (value === undefined || value.startsWith('--')) throw new Error(`Missing value for ${arg}`);
+      if (value === undefined || value.startsWith('--'))
+        throw new Error(`Missing value for ${arg}`);
       const number = Number(value);
       if (arg === '--max-ply') maxPly = number;
       else if (arg === '--min-count') minCount = number;
@@ -75,7 +79,8 @@ function parseArgs(args: string[]) {
       else referenceWeight = number;
     } else if (arg === '--reference' || arg === '--practical') {
       const value = args[++i];
-      if (value === undefined || value.startsWith('--')) throw new Error(`Missing file path for ${arg}`);
+      if (value === undefined || value.startsWith('--'))
+        throw new Error(`Missing file path for ${arg}`);
       if (arg === '--reference') referenceFile = value;
       else practicalFile = value;
     } else if (arg === '--winners-only') {
@@ -88,13 +93,19 @@ function parseArgs(args: string[]) {
   }
 
   if (
-    !Number.isInteger(maxPly) || maxPly < 1 ||
-    !Number.isInteger(minCount) || minCount < 1 ||
-    !Number.isInteger(maxMoves) || maxMoves < 0 ||
-    !Number.isFinite(practicalWeight) || practicalWeight < 0 ||
-    !Number.isFinite(referenceWeight) || referenceWeight < 0 ||
+    !Number.isInteger(maxPly) ||
+    maxPly < 1 ||
+    !Number.isInteger(minCount) ||
+    minCount < 1 ||
+    !Number.isInteger(maxMoves) ||
+    maxMoves < 0 ||
+    !Number.isFinite(practicalWeight) ||
+    practicalWeight < 0 ||
+    !Number.isFinite(referenceWeight) ||
+    referenceWeight < 0 ||
     practicalWeight + referenceWeight <= 0
-  ) throw new Error('Invalid numeric build option.');
+  )
+    throw new Error('Invalid numeric build option.');
 
   if (positional.length === 0) throw new Error('Missing output file.');
   const [output, ...legacyInputs] = positional;
@@ -113,7 +124,16 @@ function parseArgs(args: string[]) {
     inputs = legacyInputs.map((path) => ({ path, source: 'practical' as const }));
   }
 
-  return { output, inputs, maxPly, minCount, maxMoves, winnersOnly, practicalWeight, referenceWeight };
+  return {
+    output,
+    inputs,
+    maxPly,
+    minCount,
+    maxMoves,
+    winnersOnly,
+    practicalWeight,
+    referenceWeight,
+  };
 }
 
 function compareText(a: string, b: string): number {
@@ -128,7 +148,8 @@ function parseRunLine(line: string): { key: string; count: number } {
   const split = line.lastIndexOf(' ');
   if (split <= 0) throw new Error(`Invalid temporary count record: ${line}`);
   const count = Number(line.slice(split + 1));
-  if (!Number.isSafeInteger(count) || count < 1) throw new Error(`Invalid temporary count: ${line}`);
+  if (!Number.isSafeInteger(count) || count < 1)
+    throw new Error(`Invalid temporary count: ${line}`);
   return { key: line.slice(0, split), count };
 }
 
@@ -137,11 +158,17 @@ function openLineIterator(path: string) {
   const lines = createInterface({ input, crlfDelay: Infinity });
   return {
     iterator: lines[Symbol.asyncIterator](),
-    close: () => { lines.close(); input.destroy(); },
+    close: () => {
+      lines.close();
+      input.destroy();
+    },
   };
 }
 
-async function writeLine(stream: ReturnType<typeof createWriteStream>, line: string): Promise<void> {
+async function writeLine(
+  stream: ReturnType<typeof createWriteStream>,
+  line: string,
+): Promise<void> {
   if (!stream.write(line)) await once(stream, 'drain');
 }
 
@@ -165,7 +192,14 @@ async function mergeRunGroup(inputs: string[], outputPath: string): Promise<void
     while (true) {
       let smallest: string | null = null;
       for (const line of current) {
-        if (line !== null && (smallest === null || compareText(line.slice(0, line.lastIndexOf(' ')), smallest.slice(0, smallest.lastIndexOf(' '))) < 0)) {
+        if (
+          line !== null &&
+          (smallest === null ||
+            compareText(
+              line.slice(0, line.lastIndexOf(' ')),
+              smallest.slice(0, smallest.lastIndexOf(' ')),
+            ) < 0)
+        ) {
           smallest = line;
         }
       }
@@ -280,7 +314,10 @@ async function buildSourceRuns(
   return consolidateRuns(runs, workDir, source);
 }
 
-async function* mergeSources(practicalPath: string, referencePath: string): AsyncGenerator<CombinedRecord> {
+async function* mergeSources(
+  practicalPath: string,
+  referencePath: string,
+): AsyncGenerator<CombinedRecord> {
   const practicalReader = openLineIterator(practicalPath);
   const referenceReader = openLineIterator(referencePath);
   let p = await practicalReader.iterator.next();
@@ -297,11 +334,27 @@ async function* mergeSources(practicalPath: string, referencePath: string): Asyn
       const practical = p.done ? null : decode(p.value);
       const reference = r.done ? null : decode(r.value);
 
-      if (practical !== null && (reference === null || compareText(practical.key, reference.key) < 0)) {
-        yield { position: practical.position, uci: practical.uci, practical: practical.count, reference: 0 };
+      if (
+        practical !== null &&
+        (reference === null || compareText(practical.key, reference.key) < 0)
+      ) {
+        yield {
+          position: practical.position,
+          uci: practical.uci,
+          practical: practical.count,
+          reference: 0,
+        };
         p = await practicalReader.iterator.next();
-      } else if (reference !== null && (practical === null || compareText(reference.key, practical.key) < 0)) {
-        yield { position: reference.position, uci: reference.uci, practical: 0, reference: reference.count };
+      } else if (
+        reference !== null &&
+        (practical === null || compareText(reference.key, practical.key) < 0)
+      ) {
+        yield {
+          position: reference.position,
+          uci: reference.uci,
+          practical: 0,
+          reference: reference.count,
+        };
         r = await referenceReader.iterator.next();
       } else {
         yield {
@@ -325,8 +378,12 @@ async function writeHybridBook(
   referencePath: string,
   temporaryOutput: string,
   options: {
-    maxPly: number; minCount: number; maxMoves: number;
-    winnersOnly: boolean; practicalWeight: number; referenceWeight: number;
+    maxPly: number;
+    minCount: number;
+    maxMoves: number;
+    winnersOnly: boolean;
+    practicalWeight: number;
+    referenceWeight: number;
   },
 ): Promise<{ positions: number; entries: number; trimmedEntries: number }> {
   const output = createWriteStream(temporaryOutput, { encoding: 'utf8' });
@@ -350,19 +407,26 @@ async function writeHybridBook(
       if (moves.length === 0) return;
       const practicalTotal = moves.reduce((sum, item) => sum + item.practical, 0);
       const referenceTotal = moves.reduce((sum, item) => sum + item.reference, 0);
-      const practicalShare = practicalTotal > 0 && referenceTotal > 0
-        ? options.practicalWeight / (options.practicalWeight + options.referenceWeight)
-        : practicalTotal > 0 ? 1 : 0;
-      const referenceShare = practicalTotal > 0 && referenceTotal > 0
-        ? options.referenceWeight / (options.practicalWeight + options.referenceWeight)
-        : referenceTotal > 0 ? 1 : 0;
+      const practicalShare =
+        practicalTotal > 0 && referenceTotal > 0
+          ? options.practicalWeight / (options.practicalWeight + options.referenceWeight)
+          : practicalTotal > 0
+            ? 1
+            : 0;
+      const referenceShare =
+        practicalTotal > 0 && referenceTotal > 0
+          ? options.referenceWeight / (options.practicalWeight + options.referenceWeight)
+          : referenceTotal > 0
+            ? 1
+            : 0;
 
       const weighted = moves
         .filter((item) => Math.max(item.practical, item.reference) >= options.minCount)
         .map((item) => {
           const practicalProbability = practicalTotal > 0 ? item.practical / practicalTotal : 0;
           const referenceProbability = referenceTotal > 0 ? item.reference / referenceTotal : 0;
-          const probability = practicalShare * practicalProbability + referenceShare * referenceProbability;
+          const probability =
+            practicalShare * practicalProbability + referenceShare * referenceProbability;
           return { uci: item.uci, weight: Math.max(1, Math.round(probability * WEIGHT_SCALE)) };
         })
         .sort((a, b) => b.weight - a.weight || compareText(a.uci, b.uci));
@@ -404,17 +468,42 @@ async function main(): Promise<void> {
   const practicalInputs = options.inputs.filter((input) => input.source === 'practical');
   const referenceInputs = options.inputs.filter((input) => input.source === 'reference');
   if (practicalInputs.length !== 1 || referenceInputs.length !== 1) {
-    throw new Error('The disk-backed hybrid builder requires exactly one --practical and one --reference PGN.');
+    throw new Error(
+      'The disk-backed hybrid builder requires exactly one --practical and one --reference PGN.',
+    );
   }
 
   const workDir = mkdtempSync(join(dirname(outputPath), '.joker-book-build-'));
   const temporaryOutput = join(workDir, `${basename(outputPath)}.tmp`);
-  const stats: Stats = { games: 0, practicalGames: 0, referenceGames: 0, skippedGames: 0, unparsedGames: 0 };
+  const stats: Stats = {
+    games: 0,
+    practicalGames: 0,
+    referenceGames: 0,
+    skippedGames: 0,
+    unparsedGames: 0,
+  };
 
   try {
-    const referenceCounts = await buildSourceRuns(referenceInputs[0].path, 'reference', workDir, options, stats);
-    const practicalCounts = await buildSourceRuns(practicalInputs[0].path, 'practical', workDir, options, stats);
-    const bookStats = await writeHybridBook(practicalCounts, referenceCounts, temporaryOutput, options);
+    const referenceCounts = await buildSourceRuns(
+      referenceInputs[0].path,
+      'reference',
+      workDir,
+      options,
+      stats,
+    );
+    const practicalCounts = await buildSourceRuns(
+      practicalInputs[0].path,
+      'practical',
+      workDir,
+      options,
+      stats,
+    );
+    const bookStats = await writeHybridBook(
+      practicalCounts,
+      referenceCounts,
+      temporaryOutput,
+      options,
+    );
 
     // Atomic replacement: the existing book remains untouched until this point.
     renameSync(temporaryOutput, outputPath);
@@ -429,7 +518,9 @@ async function main(): Promise<void> {
     console.log(`book positions:    ${bookStats.positions}`);
     console.log(`book entries:      ${bookStats.entries}`);
     console.log(`trimmed entries:   ${bookStats.trimmedEntries}`);
-    console.log(`source blend:      ${options.practicalWeight}% practical / ${options.referenceWeight}% reference`);
+    console.log(
+      `source blend:      ${options.practicalWeight}% practical / ${options.referenceWeight}% reference`,
+    );
     console.log(`written to:        ${outputPath}`);
   } finally {
     rmSync(workDir, { recursive: true, force: true });

@@ -1,4 +1,3 @@
-
 import {
   closeSync,
   createWriteStream,
@@ -162,16 +161,13 @@ async function convert(inputPath: string, outputPath: string): Promise<void> {
       if (entryCount % 5_000_000 === 0) {
         process.stdout.write(
           `Converted ${entryCount.toLocaleString()} entries; ` +
-          `${positionCount.toLocaleString()} positions\r`,
+            `${positionCount.toLocaleString()} positions\r`,
         );
       }
     }
 
     if (batchRecords > 0) {
-      await writeAndWait(
-        stream,
-        batch.subarray(0, batchRecords * BOOK_BINARY_RECORD_SIZE),
-      );
+      await writeAndWait(stream, batch.subarray(0, batchRecords * BOOK_BINARY_RECORD_SIZE));
     }
 
     stream.end();
@@ -194,7 +190,9 @@ async function convert(inputPath: string, outputPath: string): Promise<void> {
     console.log(`Entries:   ${entryCount.toLocaleString()}`);
     console.log(`Positions: ${positionCount.toLocaleString()}`);
     console.log(`Record size: ${BOOK_BINARY_RECORD_SIZE} bytes`);
-    console.log(`Binary size: ${(BOOK_BINARY_HEADER_SIZE + entryCount * BOOK_BINARY_RECORD_SIZE).toLocaleString()} bytes`);
+    console.log(
+      `Binary size: ${(BOOK_BINARY_HEADER_SIZE + entryCount * BOOK_BINARY_RECORD_SIZE).toLocaleString()} bytes`,
+    );
     console.log(`Output: ${output}`);
   } catch (error) {
     stream?.destroy();
@@ -211,15 +209,15 @@ async function main(): Promise<void> {
   const [, , inputPath, outputPath] = process.argv;
 
   if (inputPath === undefined || outputPath === undefined) {
-    console.error(
-      'Usage: npm run convert-book -- <input.txt> <output.bin>',
-    );
+    console.error('Usage: npm run convert-book -- <input.txt> <output.bin>');
     process.exitCode = 1;
     return;
   }
 
-  if (dirname(resolve(outputPath)) === dirname(resolve(inputPath)) &&
-      resolve(outputPath) === resolve(inputPath)) {
+  if (
+    dirname(resolve(outputPath)) === dirname(resolve(inputPath)) &&
+    resolve(outputPath) === resolve(inputPath)
+  ) {
     throw new Error('input and output paths must be different');
   }
 

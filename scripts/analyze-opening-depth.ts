@@ -43,13 +43,11 @@ async function main() {
   console.log('\n=== DEPTH DISTRIBUTION ===');
 
   for (const [bucket, count] of [...buckets].sort((a, b) => a[0] - b[0])) {
-    console.log(
-      `${bucket}-${bucket + 3} plies: ${count.toLocaleString()}`
-    );
+    console.log(`${bucket}-${bucket + 3} plies: ${count.toLocaleString()}`);
   }
 }
 
-main().catch(error => {
+main().catch((error) => {
   console.error(error);
   process.exitCode = 1;
 });

@@ -331,7 +331,7 @@ export class UciEngine {
     } catch (error) {
       this.write(`info string book error: ${errorMessage(error)}`);
     }
-}
+  }
 
   /**
    * Book lookup that can never prevent a search: any failure disables the book for the rest of

@@ -21,12 +21,7 @@ export function bookKey(hashLo: number, hashHi: number): string {
 
 const LINE_PATTERN = /^([0-9a-f]{16})\s+([a-h][1-8][a-h][1-8][qrbn]?)\s+(\d+)$/;
 
-function compareHash(
-  aHi: number,
-  aLo: number,
-  bHi: number,
-  bLo: number,
-): number {
+function compareHash(aHi: number, aLo: number, bHi: number, bLo: number): number {
   if (aHi !== bHi) return aHi < bHi ? -1 : 1;
   if (aLo !== bLo) return aLo < bLo ? -1 : 1;
   return 0;

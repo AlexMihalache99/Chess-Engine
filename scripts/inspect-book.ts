@@ -1,21 +1,14 @@
-
 import { readFileSync } from 'node:fs';
 import { Board } from '../src/core/board.js';
 import { START_FEN } from '../src/core/fen.js';
 import { makeMove } from '../src/movegen/make.js';
 import { encodeMove, moveToUci } from '../src/movegen/move.js';
 import { parseMove } from '../src/movegen/notation.js';
-import {
-  BOOK_BINARY_HEADER_SIZE,
-  BOOK_BINARY_RECORD_SIZE,
-  Book,
-} from '../src/book/book.js';
+import { BOOK_BINARY_HEADER_SIZE, BOOK_BINARY_RECORD_SIZE, Book } from '../src/book/book.js';
 
 const args = process.argv.slice(2);
 
-const file = args[0]?.endsWith('.bin')
-  ? args.shift()!
-  : 'src/book/book.bin';
+const file = args[0]?.endsWith('.bin') ? args.shift()! : 'src/book/book.bin';
 
 const moves = args;
 
@@ -41,12 +34,7 @@ const targetLo = board.hashLo >>> 0;
 
 const entryCount = Number(buffer.readBigUInt64BE(16));
 
-function compareHash(
-  aHi: number,
-  aLo: number,
-  bHi: number,
-  bLo: number,
-): number {
+function compareHash(aHi: number, aLo: number, bHi: number, bLo: number): number {
   if (aHi !== bHi) return aHi < bHi ? -1 : 1;
   if (aLo !== bLo) return aLo < bLo ? -1 : 1;
   return 0;
@@ -118,10 +106,7 @@ entries.sort((a, b) => b.effective - a.effective);
 
 console.log('\nMove distribution:');
 console.log(
-  'MOVE'.padEnd(10) +
-  'RAW WEIGHT'.padStart(14) +
-  'RAW %'.padStart(12) +
-  'EFFECTIVE %'.padStart(15),
+  'MOVE'.padEnd(10) + 'RAW WEIGHT'.padStart(14) + 'RAW %'.padStart(12) + 'EFFECTIVE %'.padStart(15),
 );
 
 console.log('-'.repeat(51));
@@ -132,9 +117,9 @@ for (const entry of entries) {
 
   console.log(
     entry.move.padEnd(10) +
-    entry.raw.toLocaleString('en-US').padStart(14) +
-    `${rawPercent.toFixed(2)}%`.padStart(12) +
-    `${effectivePercent.toFixed(2)}%`.padStart(15),
+      entry.raw.toLocaleString('en-US').padStart(14) +
+      `${rawPercent.toFixed(2)}%`.padStart(12) +
+      `${effectivePercent.toFixed(2)}%`.padStart(15),
   );
 }
 

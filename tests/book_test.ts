@@ -20,12 +20,8 @@ function boardOf(fen?: string): Board {
   return board;
 }
 
-function makeBinaryBook(
-  records: Array<{ key: string; move: number; weight: number }>,
-): Buffer {
-  const buffer = Buffer.alloc(
-    BOOK_BINARY_HEADER_SIZE + records.length * BOOK_BINARY_RECORD_SIZE,
-  );
+function makeBinaryBook(records: Array<{ key: string; move: number; weight: number }>): Buffer {
+  const buffer = Buffer.alloc(BOOK_BINARY_HEADER_SIZE + records.length * BOOK_BINARY_RECORD_SIZE);
 
   buffer.write(BOOK_BINARY_MAGIC, 0, 'ascii');
   buffer.writeUInt32BE(BOOK_BINARY_VERSION, 8);
@@ -288,9 +284,7 @@ describe('binary book', () => {
   });
 
   it('returns 0 for an unknown position', () => {
-    const book = Book.fromBinaryBuffer(
-      makeBinaryBook([{ key, move: 1804, weight: 1 }]),
-    );
+    const book = Book.fromBinaryBuffer(makeBinaryBook([{ key, move: 1804, weight: 1 }]));
 
     const other = boardOf('4k3/8/8/8/8/8/8/4K3 w - - 0 1');
     expect(book.probe(other)).toBe(0);
@@ -322,9 +316,7 @@ describe('binary book', () => {
       { key: '0000000000000002', move: 1804, weight: 1 },
     ]);
 
-    expect(() =>
-      Book.fromBinaryBuffer(valid.subarray(0, valid.length - 1)),
-    ).toThrow(/file length/);
+    expect(() => Book.fromBinaryBuffer(valid.subarray(0, valid.length - 1))).toThrow(/file length/);
 
     const unsorted = makeBinaryBook([
       { key: '0000000000000002', move: 1804, weight: 1 },

@@ -24,25 +24,14 @@ interface ReplayStats {
 }
 
 async function main(): Promise<void> {
-  const [
-    referenceFile,
-    practicalFile,
-    outputFile,
-    maxPlyArg = '24',
-  ] = process.argv.slice(2);
+  const [referenceFile, practicalFile, outputFile, maxPlyArg = '24'] = process.argv.slice(2);
 
   const maxPly = Number(maxPlyArg);
 
-  if (
-    !referenceFile ||
-    !practicalFile ||
-    !outputFile ||
-    !Number.isInteger(maxPly) ||
-    maxPly < 1
-  ) {
+  if (!referenceFile || !practicalFile || !outputFile || !Number.isInteger(maxPly) || maxPly < 1) {
     throw new Error(
       'Usage: npx tsx scripts/audit-book-coverage.ts ' +
-      '<reference.pgn> <practical.pgn> <output.tsv> [maxPly]',
+        '<reference.pgn> <practical.pgn> <output.tsv> [maxPly]',
     );
   }
 
@@ -61,11 +50,7 @@ async function main(): Promise<void> {
     unparsed: 0,
   };
 
-  function replay(
-    game: PgnGame,
-    stats: ReplayStats,
-    reference: boolean,
-  ): void {
+  function replay(game: PgnGame, stats: ReplayStats, reference: boolean): void {
     stats.games++;
 
     if (game.fen !== null) {
@@ -149,9 +134,7 @@ async function main(): Promise<void> {
     replay(game, practicalStats, false);
 
     if (practicalStats.games % 100_000 === 0) {
-      console.log(
-        `Processed ${practicalStats.games.toLocaleString()} games`,
-      );
+      console.log(`Processed ${practicalStats.games.toLocaleString()} games`);
     }
   }
 
@@ -196,22 +179,15 @@ async function main(): Promise<void> {
         }
       }
 
-      rows.push([
-        key,
-        uci,
-        entry.referenceCount,
-        entry.practicalCount,
-        position.visits,
-        status,
-      ].join('\t'));
+      rows.push(
+        [key, uci, entry.referenceCount, entry.practicalCount, position.visits, status].join('\t'),
+      );
     }
   }
 
   writeFileSync(outputFile, rows.join('\n') + '\n', 'utf8');
 
-  const coverage = totalMoves === 0
-    ? 0
-    : 100 * coveredMoves / totalMoves;
+  const coverage = totalMoves === 0 ? 0 : (100 * coveredMoves) / totalMoves;
 
   console.log('');
   console.log('=== COVERAGE REPORT ===');

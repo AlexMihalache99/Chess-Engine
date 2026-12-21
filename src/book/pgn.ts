@@ -1,4 +1,3 @@
-
 /**
  * Minimal PGN reader: extracts the SAN move list and opening metadata.
  *
@@ -45,9 +44,7 @@ export function tokenizeMovetext(movetext: string): string[] {
     .replace(/(^|\s)[!?]+(?=\s|$)/g, ' ')
     .replace(/\s+e\.p\.(?=\s|$)/gi, ' ');
 
-  return text.split(/\s+/).filter(
-    (token) => token !== '' && !RESULT_TOKENS.has(token),
-  );
+  return text.split(/\s+/).filter((token) => token !== '' && !RESULT_TOKENS.has(token));
 }
 
 function tagValue(tags: readonly string[], name: string): string | null {

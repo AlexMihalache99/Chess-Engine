@@ -1,4 +1,3 @@
-
 import { writeFile } from 'node:fs/promises';
 import { readGames } from '../src/book/pgn.js';
 
@@ -29,10 +28,7 @@ function addGame(stats: Stats, plies: number): void {
   if (plies >= 30) stats.at30++;
 }
 
-function toTsv(
-  rows: [string, Stats][],
-  firstColumn: string,
-): string {
+function toTsv(rows: [string, Stats][], firstColumn: string): string {
   const header = [
     firstColumn,
     'games',
@@ -46,8 +42,7 @@ function toTsv(
   ].join('\t');
 
   const lines = rows.map(([name, stats]) => {
-    const pct = (count: number) =>
-      ((count / stats.games) * 100).toFixed(2);
+    const pct = (count: number) => ((count / stats.games) * 100).toFixed(2);
 
     return [
       name,
@@ -101,22 +96,14 @@ async function main(): Promise<void> {
   }
 
   const sortByGames = (map: Map<string, Stats>) =>
-    [...map.entries()].sort(
-      (a, b) => b[1].games - a[1].games,
-    );
+    [...map.entries()].sort((a, b) => b[1].games - a[1].games);
 
   const ecoRows = sortByGames(ecoStats);
   const openingRows = sortByGames(openingStats);
 
-  await writeFile(
-    'pgn/opening-coverage-eco.tsv',
-    toTsv(ecoRows, 'eco'),
-  );
+  await writeFile('pgn/opening-coverage-eco.tsv', toTsv(ecoRows, 'eco'));
 
-  await writeFile(
-    'pgn/opening-coverage-names.tsv',
-    toTsv(openingRows, 'opening'),
-  );
+  await writeFile('pgn/opening-coverage-names.tsv', toTsv(openingRows, 'opening'));
 
   console.log('\n=== DATASET SUMMARY ===');
   console.log('Total games:', total.toLocaleString());
@@ -128,9 +115,9 @@ async function main(): Promise<void> {
   console.log('\n=== TOP 40 OPENINGS BY GAME COUNT ===');
   console.log(
     'Opening'.padEnd(55) +
-    'Games'.padStart(12) +
-    'Avg plies'.padStart(12) +
-    '>=24 plies'.padStart(14),
+      'Games'.padStart(12) +
+      'Avg plies'.padStart(12) +
+      '>=24 plies'.padStart(14),
   );
 
   for (const [name, stats] of openingRows.slice(0, 40)) {
@@ -139,9 +126,9 @@ async function main(): Promise<void> {
 
     console.log(
       name.slice(0, 54).padEnd(55) +
-      stats.games.toLocaleString().padStart(12) +
-      average.padStart(12) +
-      `${pct24}%`.padStart(14),
+        stats.games.toLocaleString().padStart(12) +
+        average.padStart(12) +
+        `${pct24}%`.padStart(14),
     );
   }
 
@@ -152,7 +139,7 @@ async function main(): Promise<void> {
 
     console.log(
       `${eco.padEnd(8)} ${stats.games.toLocaleString().padStart(12)} games` +
-      ` | >=24 plies: ${pct24}%`,
+        ` | >=24 plies: ${pct24}%`,
     );
   }
 

@@ -1,4 +1,3 @@
-
 import { Board } from '../core/board.js';
 import { BLACK, WHITE } from '../core/types.js';
 import { makeMove } from '../movegen/make.js';
@@ -186,10 +185,7 @@ export function createBookBuilder(options: BuildOptions): BookBuilder {
         continue;
       }
 
-      const moves = new Set([
-        ...position.practical.keys(),
-        ...position.reference.keys(),
-      ]);
+      const moves = new Set([...position.practical.keys(), ...position.reference.keys()]);
 
       const eligible = [...moves].filter((uci) => {
         const practicalCount = position.practical.get(uci) ?? 0;
@@ -215,28 +211,21 @@ export function createBookBuilder(options: BuildOptions): BookBuilder {
       }
 
       const weightedMoves = eligible.map((uci) => {
-        const practicalProbability = practicalTotal > 0
-          ? (position.practical.get(uci) ?? 0) / practicalTotal
-          : 0;
+        const practicalProbability =
+          practicalTotal > 0 ? (position.practical.get(uci) ?? 0) / practicalTotal : 0;
 
-        const referenceProbability = referenceTotal > 0
-          ? (position.reference.get(uci) ?? 0) / referenceTotal
-          : 0;
+        const referenceProbability =
+          referenceTotal > 0 ? (position.reference.get(uci) ?? 0) / referenceTotal : 0;
 
         const probability =
-          practicalShare * practicalProbability +
-          referenceShare * referenceProbability;
+          practicalShare * practicalProbability + referenceShare * referenceProbability;
 
         return [uci, Math.max(1, Math.round(probability * WEIGHT_SCALE))] as const;
       });
 
-      weightedMoves.sort(
-        (a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1),
-      );
+      weightedMoves.sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
 
-      const limited = maxMoves > 0
-        ? weightedMoves.slice(0, maxMoves)
-        : weightedMoves;
+      const limited = maxMoves > 0 ? weightedMoves.slice(0, maxMoves) : weightedMoves;
 
       trimmedEntries += weightedMoves.length - limited.length;
       positions++;

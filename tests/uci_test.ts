@@ -17,10 +17,13 @@ import { ENGINE_AUTHOR, ENGINE_NAME, ENGINE_VERSION } from '../src/uci/engine-in
 import { OPTION_LINES } from '../src/uci/options.js';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { bookKey, BOOK_BINARY_HEADER_SIZE,
-BOOK_BINARY_MAGIC,
-BOOK_BINARY_RECORD_SIZE,
-BOOK_BINARY_VERSION} from '../src/book/book.js';
+import {
+  bookKey,
+  BOOK_BINARY_HEADER_SIZE,
+  BOOK_BINARY_MAGIC,
+  BOOK_BINARY_RECORD_SIZE,
+  BOOK_BINARY_VERSION,
+} from '../src/book/book.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MAIN = path.join(ROOT, 'dist', 'uci', 'main.js');
@@ -418,9 +421,7 @@ describe('shutdown', () => {
       const dir = mkdtempSync(path.join(tmpdir(), 'engine-binary-book-'));
       const file = path.join(dir, 'test.bin');
 
-      const buffer = Buffer.alloc(
-        BOOK_BINARY_HEADER_SIZE + BOOK_BINARY_RECORD_SIZE,
-      );
+      const buffer = Buffer.alloc(BOOK_BINARY_HEADER_SIZE + BOOK_BINARY_RECORD_SIZE);
 
       buffer.write(BOOK_BINARY_MAGIC, 0, 'ascii');
       buffer.writeUInt32BE(BOOK_BINARY_VERSION, 8);
@@ -539,7 +540,7 @@ describe('shutdown', () => {
         expect(e.lines.some((l) => l.startsWith('info depth'))).toBe(true);
       });
     });
-    });
+  });
 
   describe('opening controls', () => {
     it('Opening Move Time cuts the thinking time of the first moves', async () => {
