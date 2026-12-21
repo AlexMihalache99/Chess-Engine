@@ -8,11 +8,11 @@
  */
 
 import { readFileSync } from 'node:fs';
+import { extname } from 'node:path';
 import { Worker } from 'node:worker_threads';
 import { Book, bookKey } from '../book/book.js';
 import { Board } from '../core/board.js';
 import { START_FEN } from '../core/fen.js';
-import { WHITE } from '../core/types.js';
 import { evaluate } from '../eval/eval.js';
 import { MoveList } from '../movegen/move.js';
 import { generateMoves } from '../movegen/movegen.js';
@@ -28,7 +28,7 @@ import {
   parsePosition,
   parseSetOption,
 } from './protocol.js';
-import { computeTimeLimits } from './time.js';
+import { capOpeningTime, computeTimeLimits } from './time.js';
 
 export interface UciEngineHooks {
   /** Receives one output line (without the trailing newline). */
@@ -210,19 +210,12 @@ export class UciEngine {
       }
     }
 
-    const sideTime = this.board.sideToMove === WHITE ? params.wtime : params.btime;
-
-    // Use a smaller budget in the first 16 plies of longer clock games.
-    // Normal time management takes over after the opening phase or below 5 minutes.
-    const fastOpening = this.moves.length < 16 && (sideTime ?? 0) >= 300_000;
-
-    const time = computeTimeLimits(
-      params,
-      this.board.sideToMove,
-      this.options.moveOverhead,
-      fastOpening,
-    );
-
+    const computed = computeTimeLimits(params, this.board.sideToMove, this.options.moveOverhead);
+    // The opening cap only shortens clock-based searches, never an explicit `movetime`.
+    const time =
+      params.movetime === undefined
+        ? capOpeningTime(computed, this.board.fullmoveNumber, this.options.openingMoveTime)
+        : computed;
     const limits: SearchLimits = {
       maxDepth: params.depth ?? (params.mate !== undefined ? params.mate * 2 : 0),
       maxNodes: params.nodes ?? 0,
@@ -235,7 +228,13 @@ export class UciEngine {
     this.heldBestMove = null;
     // Reset BEFORE posting `go`, so a `stop` arriving later is never overwritten.
     Atomics.store(this.stopFlag, 0, 0);
-    this.send({ type: 'go', fen: this.startFen, moves: this.moves, limits });
+    this.send({
+      type: 'go',
+      fen: this.startFen,
+      moves: this.moves,
+      limits,
+      variety: { cp: this.options.openingVariety, moves: this.options.varietyMoves },
+    });
     // Set only after the message is really sent: if send() throws, handleLine() answers with a
     // fallback bestmove and the engine is not left stuck in the "searching" state.
     this.searching = true;
@@ -278,6 +277,9 @@ export class UciEngine {
         break;
       case 'threads':
       case 'moveOverhead':
+      case 'openingMoveTime':
+      case 'openingVariety':
+      case 'varietyMoves':
         break;
     }
   }
@@ -315,13 +317,21 @@ export class UciEngine {
   private refreshBook(): void {
     this.book = null;
     if (!this.options.ownBook || this.options.bookFile === '') return;
+
     try {
-      this.book = Book.fromText(readFileSync(this.options.bookFile, 'utf8'));
+      const file = this.options.bookFile;
+
+      if (extname(file).toLowerCase() === '.bin') {
+        this.book = Book.fromBinaryBuffer(readFileSync(file));
+      } else {
+        this.book = Book.fromText(readFileSync(file, 'utf8'));
+      }
+
       this.write(`info string book loaded: ${this.book.size} positions`);
     } catch (error) {
       this.write(`info string book error: ${errorMessage(error)}`);
     }
-  }
+}
 
   /**
    * Book lookup that can never prevent a search: any failure disables the book for the rest of

@@ -6,6 +6,7 @@
 
 import { parentPort, workerData, type MessagePort } from 'node:worker_threads';
 import { Board } from '../core/board.js';
+import { setEvalNoise } from '../eval/noisy.js';
 import { MoveList } from '../movegen/move.js';
 import { generateMoves } from '../movegen/movegen.js';
 import { divide, perft } from '../movegen/perft.js';
@@ -24,6 +25,13 @@ const board = new Board();
 type GoMessage = Extract<ToWorker, { type: 'go' }>;
 type PerftMessage = Extract<ToWorker, { type: 'perft' }>;
 
+function randomSeed(): number {
+  return Math.floor(Math.random() * 0x7fffffff);
+}
+
+/** Seed of the opening variety noise; it changes whenever a new game starts. */
+let gameSeed = randomSeed();
+
 function post(message: FromWorker): void {
   port.postMessage(message);
 }
@@ -35,6 +43,17 @@ function errorMessage(error: unknown): string {
 searcher.onInfo = (info) => {
   post({ type: 'info', line: formatInfo(info) });
 };
+
+/**
+ * Switches the opening variety on or off for the position about to be searched. A game with
+ * fewer than two moves played is taken as a new game and gets a fresh seed (this also covers
+ * GUIs that never send `ucinewgame`).
+ */
+function applyVariety(msg: GoMessage): void {
+  if (msg.moves.length < 2) gameSeed = randomSeed();
+  const active = msg.variety.cp > 0 && board.fullmoveNumber <= msg.variety.moves;
+  setEvalNoise(active ? msg.variety.cp : 0, gameSeed);
+}
 
 /** First legal move, used if the search itself throws, so the GUI always gets a move. */
 function fallbackMove(msg: GoMessage): number {
@@ -52,6 +71,7 @@ function handleGo(msg: GoMessage): void {
   let line: string;
   try {
     setupPosition(board, msg.fen, msg.moves);
+    applyVariety(msg);
     const result = searcher.search(board, msg.limits);
     line = formatBestMove(result.bestMove);
   } catch (error) {
@@ -84,6 +104,7 @@ port.on('message', (msg: ToWorker) => {
   switch (msg.type) {
     case 'newgame':
     case 'clearhash':
+      gameSeed = randomSeed();
       searcher.newGame();
       break;
     case 'hash':

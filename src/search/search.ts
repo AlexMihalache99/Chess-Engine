@@ -24,7 +24,8 @@
  */
 
 import { performance } from 'node:perf_hooks';
-import { evaluate, hasNonPawnMaterial, insufficientMaterial } from '../eval/eval.js';
+import { hasNonPawnMaterial, insufficientMaterial } from '../eval/eval.js';
+import { evaluate } from '../eval/noisy.js';
 import type { Board } from '../core/board.js';
 import { MAX_PLY, NO_PIECE, PAWN, typeOf } from '../core/types.js';
 import { makeMove, makeNullMove, unmakeMove, unmakeNullMove } from '../movegen/make.js';

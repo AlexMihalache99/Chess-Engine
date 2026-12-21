@@ -8,12 +8,26 @@ export interface WorkerInit {
   hashMb: number;
 }
 
+/** Settings of the opening variety (see Opening Variety in options.ts). */
+export interface VarietySettings {
+  /** Noise amplitude in centipawns (0 = off). */
+  cp: number;
+  /** The noise is active while the game is in its first `moves` full moves. */
+  moves: number;
+}
+
 export type ToWorker =
   | { type: 'newgame' }
   | { type: 'clearhash' }
   | { type: 'hash'; mb: number }
   | { type: 'ping'; id: number }
-  | { type: 'go'; fen: string; moves: string[]; limits: SearchLimits }
+  | {
+      type: 'go';
+      fen: string;
+      moves: string[];
+      limits: SearchLimits;
+      variety: VarietySettings;
+    }
   | { type: 'perft'; fen: string; moves: string[]; depth: number; divide: boolean };
 
 export type FromWorker =

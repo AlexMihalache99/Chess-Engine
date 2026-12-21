@@ -1,16 +1,51 @@
 import { describe, expect, it } from 'vitest';
-import { Book, bookKey } from '../src/book/book.js';
 import { buildBookText } from '../src/book/builder.js';
 import { extractGames, tokenizeMovetext } from '../src/book/pgn.js';
 import { parseSan } from '../src/book/san.js';
 import { Board } from '../src/core/board.js';
 import { moveToUci } from '../src/movegen/move.js';
 import { parseMove } from '../src/movegen/notation.js';
+import {
+  Book,
+  BOOK_BINARY_HEADER_SIZE,
+  BOOK_BINARY_MAGIC,
+  BOOK_BINARY_RECORD_SIZE,
+  BOOK_BINARY_VERSION,
+  bookKey,
+} from '../src/book/book.js';
 
 function boardOf(fen?: string): Board {
   const board = new Board();
   board.setFen(fen);
   return board;
+}
+
+function makeBinaryBook(
+  records: Array<{ key: string; move: number; weight: number }>,
+): Buffer {
+  const buffer = Buffer.alloc(
+    BOOK_BINARY_HEADER_SIZE + records.length * BOOK_BINARY_RECORD_SIZE,
+  );
+
+  buffer.write(BOOK_BINARY_MAGIC, 0, 'ascii');
+  buffer.writeUInt32BE(BOOK_BINARY_VERSION, 8);
+  buffer.writeUInt32BE(BOOK_BINARY_RECORD_SIZE, 12);
+  const positionCount = new Set(records.map((record) => record.key)).size;
+  buffer.writeUInt32BE(positionCount, 24);
+  buffer.writeBigUInt64BE(BigInt(records.length), 16);
+
+  records.forEach((record, i) => {
+    const offset = BOOK_BINARY_HEADER_SIZE + i * BOOK_BINARY_RECORD_SIZE;
+    const hi = Number.parseInt(record.key.slice(0, 8), 16);
+    const lo = Number.parseInt(record.key.slice(8, 16), 16);
+
+    buffer.writeUInt32BE(hi, offset);
+    buffer.writeUInt32BE(lo, offset + 4);
+    buffer.writeUInt16BE(record.move, offset + 8);
+    buffer.writeUInt32BE(record.weight, offset + 10);
+  });
+
+  return buffer;
 }
 
 const san = (fen: string | undefined, text: string): string => {
@@ -219,5 +254,83 @@ describe('Book', () => {
 
     expect(moveToUci(book.probe(start, () => 0))).toBe('e2e4');
     expect(moveToUci(book.probe(start, () => 0.99))).toBe('d2d4');
+  });
+});
+
+describe('binary book', () => {
+  const start = boardOf('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
+  const key = bookKey(start.hashLo, start.hashHi);
+
+  it('loads binary records and probes weighted legal moves', () => {
+    const book = Book.fromBinaryBuffer(
+      makeBinaryBook([
+        { key, move: 1804, weight: 3 }, // e2e4
+        { key, move: 1739, weight: 1 }, // d2d4
+        { key, move: 576, weight: 100 }, // a1b2: illegal
+      ]),
+    );
+
+    expect(book.size).toBe(1);
+    expect(moveToUci(book.probe(start, () => 0))).toBe('e2e4');
+    expect(moveToUci(book.probe(start, () => 0.99))).toBe('d2d4');
+  });
+
+  it('preserves square-root weight compression', () => {
+    const book = Book.fromBinaryBuffer(
+      makeBinaryBook([
+        { key, move: 1804, weight: 9 },
+        { key, move: 1739, weight: 1 },
+      ]),
+    );
+
+    expect(moveToUci(book.probe(start, () => 0.74))).toBe('e2e4');
+    expect(moveToUci(book.probe(start, () => 0.76))).toBe('d2d4');
+  });
+
+  it('returns 0 for an unknown position', () => {
+    const book = Book.fromBinaryBuffer(
+      makeBinaryBook([{ key, move: 1804, weight: 1 }]),
+    );
+
+    const other = boardOf('4k3/8/8/8/8/8/8/4K3 w - - 0 1');
+    expect(book.probe(other)).toBe(0);
+  });
+
+  it('rejects invalid headers and records', () => {
+    const valid = makeBinaryBook([{ key, move: 1804, weight: 1 }]);
+
+    const badMagic = Buffer.from(valid);
+    badMagic.write('INVALID!', 0, 'ascii');
+    expect(() => Book.fromBinaryBuffer(badMagic)).toThrow(/magic/);
+
+    const badVersion = Buffer.from(valid);
+    badVersion.writeUInt32BE(99, 8);
+    expect(() => Book.fromBinaryBuffer(badVersion)).toThrow(/version/);
+
+    const badRecordSize = Buffer.from(valid);
+    badRecordSize.writeUInt32BE(15, 12);
+    expect(() => Book.fromBinaryBuffer(badRecordSize)).toThrow(/record size/);
+
+    const zeroWeight = Buffer.from(valid);
+    zeroWeight.writeUInt32BE(0, BOOK_BINARY_HEADER_SIZE + 10);
+    expect(() => Book.fromBinaryBuffer(zeroWeight)).toThrow(/zero weight/);
+  });
+
+  it('rejects truncated and unsorted files', () => {
+    const valid = makeBinaryBook([
+      { key: '0000000000000001', move: 1804, weight: 1 },
+      { key: '0000000000000002', move: 1804, weight: 1 },
+    ]);
+
+    expect(() =>
+      Book.fromBinaryBuffer(valid.subarray(0, valid.length - 1)),
+    ).toThrow(/file length/);
+
+    const unsorted = makeBinaryBook([
+      { key: '0000000000000002', move: 1804, weight: 1 },
+      { key: '0000000000000001', move: 1804, weight: 1 },
+    ]);
+
+    expect(() => Book.fromBinaryBuffer(unsorted)).toThrow(/not sorted/);
   });
 });

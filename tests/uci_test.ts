@@ -17,7 +17,10 @@ import { ENGINE_AUTHOR, ENGINE_NAME, ENGINE_VERSION } from '../src/uci/engine-in
 import { OPTION_LINES } from '../src/uci/options.js';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { bookKey } from '../src/book/book.js';
+import { bookKey, BOOK_BINARY_HEADER_SIZE,
+BOOK_BINARY_MAGIC,
+BOOK_BINARY_RECORD_SIZE,
+BOOK_BINARY_VERSION} from '../src/book/book.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MAIN = path.join(ROOT, 'dist', 'uci', 'main.js');
@@ -411,6 +414,31 @@ describe('shutdown', () => {
       return file;
     }
 
+    function writeBinaryBook(key: string): string {
+      const dir = mkdtempSync(path.join(tmpdir(), 'engine-binary-book-'));
+      const file = path.join(dir, 'test.bin');
+
+      const buffer = Buffer.alloc(
+        BOOK_BINARY_HEADER_SIZE + BOOK_BINARY_RECORD_SIZE,
+      );
+
+      buffer.write(BOOK_BINARY_MAGIC, 0, 'ascii');
+      buffer.writeUInt32BE(BOOK_BINARY_VERSION, 8);
+      buffer.writeUInt32BE(BOOK_BINARY_RECORD_SIZE, 12);
+      buffer.writeBigUInt64BE(1n, 16);
+      buffer.writeUInt32BE(1, 24);
+
+      const offset = BOOK_BINARY_HEADER_SIZE;
+
+      buffer.writeUInt32BE(Number.parseInt(key.slice(0, 8), 16), offset);
+      buffer.writeUInt32BE(Number.parseInt(key.slice(8, 16), 16), offset + 4);
+      buffer.writeUInt16BE(1804, offset + 8); // e2e4
+      buffer.writeUInt32BE(1, offset + 10);
+
+      writeFileSync(file, buffer);
+      return file;
+    }
+
     it('plays a book move without searching when OwnBook is on', async () => {
       const file = writeBook(`${startKey} e2e4 1\n`);
       await withEngine(async (e) => {
@@ -473,6 +501,68 @@ describe('shutdown', () => {
         e.send('position startpos');
         e.send('go depth 2');
         expect(await e.waitFor(isBestmove)).toMatch(BESTMOVE);
+      });
+    });
+
+    it('loads a binary book and plays a book move without searching', async () => {
+      const file = writeBinaryBook(startKey);
+
+      await withEngine(async (e) => {
+        e.send(`setoption name BookFile value ${file}`);
+        e.send('setoption name OwnBook value true');
+
+        await e.waitFor((l) => l === 'info string book loaded: 1 positions');
+
+        e.send('position startpos');
+        e.send('go depth 6');
+
+        expect(await e.waitFor(isBestmove)).toBe('bestmove e2e4');
+        expect(e.lines).toContain('info string book move');
+        expect(e.lines.some((l) => l.startsWith('info depth'))).toBe(false);
+      });
+    });
+
+    it('searches normally when a binary book does not contain the position', async () => {
+      const file = writeBinaryBook(startKey);
+
+      await withEngine(async (e) => {
+        e.send(`setoption name BookFile value ${file}`);
+        e.send('setoption name OwnBook value true');
+
+        await e.waitFor((l) => l.startsWith('info string book loaded'));
+
+        e.send('position startpos moves a2a3');
+        e.send('go depth 3');
+
+        expect(await e.waitFor(isBestmove)).toMatch(BESTMOVE);
+        expect(e.lines).not.toContain('info string book move');
+        expect(e.lines.some((l) => l.startsWith('info depth'))).toBe(true);
+      });
+    });
+    });
+
+  describe('opening controls', () => {
+    it('Opening Move Time cuts the thinking time of the first moves', async () => {
+      await withEngine(async (e) => {
+        e.send('setoption name Move Overhead value 10');
+        e.send('setoption name Opening Move Time value 150');
+        e.send('position startpos');
+        const t0 = Date.now();
+        // Without the cap this budget is about 20 seconds for the first move.
+        e.send('go wtime 600000 btime 600000 winc 0 binc 0');
+        expect(await e.waitFor(isBestmove)).toMatch(BESTMOVE);
+        expect(Date.now() - t0).toBeLessThan(3000);
+      });
+    });
+
+    it('Opening Variety is accepted and the engine still plays a legal move', async () => {
+      await withEngine(async (e) => {
+        e.send('setoption name Opening Variety value 15');
+        e.send('setoption name Variety Moves value 10');
+        e.send('position startpos moves e2e4');
+        e.send('go depth 4');
+        const best = await e.waitFor(isBestmove);
+        expect(isLegal(START_FEN, ['e2e4'], BESTMOVE.exec(best)?.[1] ?? '')).toBe(true);
       });
     });
   });

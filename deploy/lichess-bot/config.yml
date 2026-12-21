@@ -34,6 +34,9 @@ engine:
     Threads: 1
     OwnBook: true
     BookFile: '/config/book.txt'
+    Opening Move Time: 8000
+    Opening Variety: 10
+    Variety Moves: 10
 
 abort_time: 30
 fake_think_time: false

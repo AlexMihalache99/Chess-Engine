@@ -26,7 +26,10 @@
     "elo": "tsx scripts/elo.ts",
     "sprt": "bash scripts/sprt.sh",
     "anchor": "bash scripts/anchor.sh",
-    "lichess": "node dist/lichess/main.js"
+    "lichess": "node dist/lichess/main.js",
+    "review": "tsx scripts/review.ts",
+    "convert-book": "tsx scripts/convert-book.ts",
+    "inspect-book": "tsx scripts/inspect-book.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",

@@ -8,3 +8,21 @@ engines/
 LiChess_token.txt
 deploy/.env
 deploy/.env.example/LiChess_token.txt
+
+# Generated opening book
+src/book/book.bin
+src/book/book.txt
+
+# Large local datasets and generated analysis
+pgn/lichess-2500-180.pgn
+pgn/*-coverage-*.tsv
+pgn/missing-reference-moves.tsv
+pgn/rare-reference-moves.tsv
+pgn/opening-comparison-report.txt
+pgn/coverage-self-test.tsv
+pgn/opening-position-coverage.tsv
+games/
+mistakes.tsv
+
+# macOS
+.DS_Store

@@ -15,21 +15,6 @@ describe('computeTimeLimits', () => {
     });
   });
 
-  it('uses half the normal clock budget during the fast-opening phase', () => {
-    const params = go({ wtime: 600_000, winc: 0, movestogo: 30 });
-    const normal = computeTimeLimits(params, WHITE, 0);
-    const fast = computeTimeLimits(params, WHITE, 0, true);
-
-    expect(fast.softTimeMs).toBe(Math.floor(normal.softTimeMs / 2));
-    expect(fast.hardTimeMs).toBe(Math.floor(normal.hardTimeMs / 2));
-  });
-
-  it('keeps normal clock allocation outside the fast-opening phase', () => {
-    const params = go({ wtime: 600_000, winc: 0, movestogo: 30 });
-
-    expect(computeTimeLimits(params, WHITE, 0, false)).toEqual(computeTimeLimits(params, WHITE, 0));
-  });
-
   it('movetime smaller than the overhead still allows 1 ms', () => {
     expect(computeTimeLimits(go({ movetime: 50 }), WHITE, 100)).toEqual({
       softTimeMs: 1,
