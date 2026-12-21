@@ -49,20 +49,20 @@ All Elo estimates in this document are approximate and should not be treated as 
 
 ## Current development priorities
 
-| Priority | Milestone | Expected impact | Effort | Status |
-| --- | --- | --- | --- | --- |
-| 0 | Benchmark and profiling | Foundation | Medium | Completed |
-| 1 | Testing infrastructure validation | Foundation | Medium | Partially completed |
-| 2 | Search performance | High | High | In progress |
-| 3 | Search improvements | Very high | High | Pending |
-| 4 | Evaluation diagnostics | Foundation | Medium | Pending |
-| 5 | Evaluation improvements | High | High | Pending |
-| 6 | Search parameter tuning | Medium | Medium | Pending |
-| 7 | Evaluation parameter tuning | Medium | High | Pending |
-| 8 | Opening and time management | Medium | Medium | Pending |
-| 9 | Tablebases | Low–medium | Medium | Pending |
-| 10 | Lazy SMP | High | High | Pending |
-| 11 | NNUE | Very high | Very high | Pending |
+| Priority | Milestone                         | Expected impact | Effort    | Status              |
+| -------- | --------------------------------- | --------------- | --------- | ------------------- |
+| 0        | Benchmark and profiling           | Foundation      | Medium    | Completed           |
+| 1        | Testing infrastructure validation | Foundation      | Medium    | Partially completed |
+| 2        | Search performance                | High            | High      | In progress         |
+| 3        | Search improvements               | Very high       | High      | Pending             |
+| 4        | Evaluation diagnostics            | Foundation      | Medium    | Pending             |
+| 5        | Evaluation improvements           | High            | High      | Pending             |
+| 6        | Search parameter tuning           | Medium          | Medium    | Pending             |
+| 7        | Evaluation parameter tuning       | Medium          | High      | Pending             |
+| 8        | Opening and time management       | Medium          | Medium    | Pending             |
+| 9        | Tablebases                        | Low–medium      | Medium    | Pending             |
+| 10       | Lazy SMP                          | High            | High      | Pending             |
+| 11       | NNUE                              | Very high       | Very high | Pending             |
 
 The order represents the recommended development sequence, not a strict dependency between every milestone.
 
@@ -151,12 +151,12 @@ Configuration:
 - Opening book: disabled.
 - Fixed-depth search.
 
-| Metric | Depth 6 | Depth 10 |
-| --- | ---: | ---: |
-| Positions | 32 | 32 |
-| Nodes | 305,652 | 2,947,521 |
-| Baseline time | 276–277 ms | 2,441 ms |
-| Baseline NPS | ~1.106 million | ~1.208 million |
+| Metric        |        Depth 6 |       Depth 10 |
+| ------------- | -------------: | -------------: |
+| Positions     |             32 |             32 |
+| Nodes         |        305,652 |      2,947,521 |
+| Baseline time |     276–277 ms |       2,441 ms |
+| Baseline NPS  | ~1.106 million | ~1.208 million |
 
 ### Benchmark signatures
 
@@ -218,18 +218,18 @@ The first substantial profile contained approximately 1,990 CPU ticks.
 
 The largest sampled JavaScript functions were:
 
-| Function | CPU samples |
-| --- | ---: |
-| `evalSide` | 19.0% |
-| `evalPiece` | 13.5% |
-| `addPositiveRay` | 11.1% |
-| `rookAttacks` | 7.2% |
-| `bishopAttacks` | 6.5% |
-| `isSquareAttacked` | 5.0% |
-| `negamax` | 5.0% |
-| `queenAttacks` | 3.8% |
-| `genPawn` | 3.3% |
-| `makeMove` | 2.9% |
+| Function           | CPU samples |
+| ------------------ | ----------: |
+| `evalSide`         |       19.0% |
+| `evalPiece`        |       13.5% |
+| `addPositiveRay`   |       11.1% |
+| `rookAttacks`      |        7.2% |
+| `bishopAttacks`    |        6.5% |
+| `isSquareAttacked` |        5.0% |
+| `negamax`          |        5.0% |
+| `queenAttacks`     |        3.8% |
+| `genPawn`          |        3.3% |
+| `makeMove`         |        2.9% |
 
 Other sampled functions included:
 
@@ -391,12 +391,12 @@ Use SPRT for strength changes.
 
 Typical hypotheses:
 
-| Change type | Initial SPRT bounds |
-| --- | --- |
-| Small search improvement | [0, 5] |
-| Evaluation improvement | [0, 5] |
-| Parameter tuning | [0, 3] |
-| Time management | [0, 3] |
+| Change type                       | Initial SPRT bounds         |
+| --------------------------------- | --------------------------- |
+| Small search improvement          | [0, 5]                      |
+| Evaluation improvement            | [0, 5]                      |
+| Parameter tuning                  | [0, 3]                      |
+| Time management                   | [0, 3]                      |
 | Behaviour-preserving optimization | Fixed-depth benchmark first |
 
 Bounds should be selected before testing.
@@ -1332,8 +1332,8 @@ Maintain a changelog of accepted strength improvements.
 Recommended format:
 
 | Date | Change | Games | Elo | Bounds | Result |
-| --- | --- | --- | --- | --- | --- |
-| — | — | — | — | — | — |
+| ---- | ------ | ----- | --- | ------ | ------ |
+| —    | —      | —     | —   | —      | —      |
 
 Also record rejected experiments to avoid repeating unsuccessful work.
 

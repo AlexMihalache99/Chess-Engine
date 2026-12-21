@@ -45,37 +45,37 @@ Run `npm run build` first. No further arguments are needed.
 
 ### npm scripts
 
-| Command | What it does |
-| --- | --- |
-| `npm run build` | Compile `src/` to `dist/` |
-| `npm start` | Run the UCI engine (`dist/uci/main.js`) |
-| `npm test` | Run all tests (the UCI tests build the engine first) |
-| `npm run check` | Typecheck, lint and test |
-| `npm run typecheck`, `lint`, `format` | Quality tools (`format:check` is used by CI) |
-| `npm run perft -- 5 [--divide] ["fen"]` | Move generation node counts |
-| `npm run search -- 12 ["fen"]` | Search a position, with `--no-lmr`, `--no-null`, `--no-rfp` |
-| `npm run analyze -- 14 "fen" [moves]` | Score every root move separately |
-| `npm run bench -- 6 16` | Run the deterministic 32-position benchmark at depth 6 with 16 MB hash |
-| `npm run bench -- 10 16` | Run the benchmark at depth 10 with 16 MB hash |
-| `npm run build-book -- book.txt ...` | Build an opening book from PGN files |
-| `npm run make-openings -- 1000` | Generate the EPD openings used for matches |
-| `npm run sprt -- <base> <new>` | SPRT match between two builds (needs fastchess) |
-| `npm run anchor -- <engine> <elo>` | Rating estimate against a rated anchor engine |
-| `npm run elo -- --pgn FILE --engine X` | Elo, error bar and LOS from a match PGN |
-| `npm run lichess -- run` | Native Lichess client (needs `LICHESS_BOT_TOKEN`) |
+| Command                                 | What it does                                                           |
+| --------------------------------------- | ---------------------------------------------------------------------- |
+| `npm run build`                         | Compile `src/` to `dist/`                                              |
+| `npm start`                             | Run the UCI engine (`dist/uci/main.js`)                                |
+| `npm test`                              | Run all tests (the UCI tests build the engine first)                   |
+| `npm run check`                         | Typecheck, lint and test                                               |
+| `npm run typecheck`, `lint`, `format`   | Quality tools (`format:check` is used by CI)                           |
+| `npm run perft -- 5 [--divide] ["fen"]` | Move generation node counts                                            |
+| `npm run search -- 12 ["fen"]`          | Search a position, with `--no-lmr`, `--no-null`, `--no-rfp`            |
+| `npm run analyze -- 14 "fen" [moves]`   | Score every root move separately                                       |
+| `npm run bench -- 6 16`                 | Run the deterministic 32-position benchmark at depth 6 with 16 MB hash |
+| `npm run bench -- 10 16`                | Run the benchmark at depth 10 with 16 MB hash                          |
+| `npm run build-book -- book.txt ...`    | Build an opening book from PGN files                                   |
+| `npm run make-openings -- 1000`         | Generate the EPD openings used for matches                             |
+| `npm run sprt -- <base> <new>`          | SPRT match between two builds (needs fastchess)                        |
+| `npm run anchor -- <engine> <elo>`      | Rating estimate against a rated anchor engine                          |
+| `npm run elo -- --pgn FILE --engine X`  | Elo, error bar and LOS from a match PGN                                |
+| `npm run lichess -- run`                | Native Lichess client (needs `LICHESS_BOT_TOKEN`)                      |
 
 ## UCI reference
 
 ### Options
 
-| Option | Type | Default | Range | Meaning |
-| --- | --- | --- | --- | --- |
-| `Hash` | spin | 16 | 1 - 2048 | Transposition table size in MB (12 bytes per entry) |
-| `Threads` | spin | 1 | 1 - 1 | Accepted for GUIs; only one search thread exists |
-| `Move Overhead` | spin | 100 | 0 - 5000 | Milliseconds kept back on every move for latency |
-| `Clear Hash` | button | | | Forget the transposition table and history |
-| `OwnBook` | check | false | | Play moves from the opening book before searching |
-| `BookFile` | string | `<empty>` | | Path of a book made with `npm run build-book` |
+| Option          | Type   | Default   | Range    | Meaning                                             |
+| --------------- | ------ | --------- | -------- | --------------------------------------------------- |
+| `Hash`          | spin   | 16        | 1 - 2048 | Transposition table size in MB (12 bytes per entry) |
+| `Threads`       | spin   | 1         | 1 - 1    | Accepted for GUIs; only one search thread exists    |
+| `Move Overhead` | spin   | 100       | 0 - 5000 | Milliseconds kept back on every move for latency    |
+| `Clear Hash`    | button |           |          | Forget the transposition table and history          |
+| `OwnBook`       | check  | false     |          | Play moves from the opening book before searching   |
+| `BookFile`      | string | `<empty>` |          | Path of a book made with `npm run build-book`       |
 
 ### Commands
 
@@ -139,16 +139,16 @@ SLOW_TESTS=1 npm test -- search # one very deep tactical position
 
 Node counts the move generator is checked against (from the Chess Programming Wiki):
 
-| Position | Depth | Nodes |
-| --- | ---: | ---: |
-| Start position | 5 | 4,865,609 |
-| Start position | 6 | 119,060,324 |
-| Kiwipete | 4 | 4,085,603 |
-| Kiwipete | 5 | 193,690,690 |
-| Position 3 | 6 | 11,030,083 |
-| Position 4 | 5 | 15,833,292 |
-| Position 5 | 5 | 89,941,194 |
-| Position 6 | 5 | 164,075,551 |
+| Position       | Depth |       Nodes |
+| -------------- | ----: | ----------: |
+| Start position |     5 |   4,865,609 |
+| Start position |     6 | 119,060,324 |
+| Kiwipete       |     4 |   4,085,603 |
+| Kiwipete       |     5 | 193,690,690 |
+| Position 3     |     6 |  11,030,083 |
+| Position 4     |     5 |  15,833,292 |
+| Position 5     |     5 |  89,941,194 |
+| Position 6     |     5 | 164,075,551 |
 
 Other suites: random playouts of thousands of games (board consistency, hash equality, make/unmake symmetry, no illegal positions), mate puzzles, tactical positions, SEE, evaluation symmetry, transposition table, time management, opening book, the Lichess client (against a fake local server) and end-to-end UCI tests that start the built engine as a child process.
 
@@ -189,12 +189,12 @@ The benchmark uses a fixed position suite, a fixed search depth, a fixed hash si
 
 The current known-good baseline was measured on an Apple-silicon laptop.
 
-| Metric | Depth 6 | Depth 10 |
-| --- | ---: | ---: |
-| Positions | 32 | 32 |
-| Nodes | 305,652 | 2,947,521 |
-| Baseline time | 276–277 ms | 2,441 ms |
-| Baseline NPS | ~1.106 million | ~1.208 million |
+| Metric        |        Depth 6 |       Depth 10 |
+| ------------- | -------------: | -------------: |
+| Positions     |             32 |             32 |
+| Nodes         |        305,652 |      2,947,521 |
+| Baseline time |     276–277 ms |       2,441 ms |
+| Baseline NPS  | ~1.106 million | ~1.208 million |
 
 The deterministic signatures are:
 
