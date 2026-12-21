@@ -47,23 +47,24 @@ All Elo estimates in this document are approximate and should not be treated as 
 - [x] Node.js CPU profiling workflow.
 - [x] Initial CPU bottleneck analysis.
 - [x] Performance optimization experiment and validation workflow.
+- [x] First accepted search-performance optimization: bitwise enemy-pawn attack map.
 
 ## Current development priorities
 
-| Priority | Milestone                         | Expected impact | Effort    | Status      |
-| -------- | --------------------------------- | --------------- | --------- | ----------- |
-| 0        | Benchmark and profiling           | Foundation      | Medium    | Completed   |
-| 1        | Testing infrastructure validation | Foundation      | Medium    | Completed   |
-| 2        | Search performance                | High            | High      | In progress |
-| 3        | Search improvements               | Very high       | High      | Pending     |
-| 4        | Evaluation diagnostics            | Foundation      | Medium    | Pending     |
-| 5        | Evaluation improvements           | High            | High      | Pending     |
-| 6        | Search parameter tuning           | Medium          | Medium    | Pending     |
-| 7        | Evaluation parameter tuning       | Medium          | High      | Pending     |
-| 8        | Opening and time management       | Medium          | Medium    | Pending     |
-| 9        | Tablebases                        | Low–medium      | Medium    | Pending     |
-| 10       | Lazy SMP                          | High            | High      | Pending     |
-| 11       | NNUE                              | Very high       | Very high | Pending     |
+| Priority | Milestone                         | Expected impact | Effort    | Status                                             |
+| -------- | --------------------------------- | --------------- | --------- | -------------------------------------------------- |
+| 0        | Benchmark and profiling           | Foundation      | Medium    | Completed                                          |
+| 1        | Testing infrastructure validation | Foundation      | Medium    | Completed                                          |
+| 2        | Search performance                | High            | High      | In progress — initial optimization cycle completed |
+| 3        | Search improvements               | Very high       | High      | Next                                               |
+| 4        | Evaluation diagnostics            | Foundation      | Medium    | Pending                                            |
+| 5        | Evaluation improvements           | High            | High      | Pending                                            |
+| 6        | Search parameter tuning           | Medium          | Medium    | Pending                                            |
+| 7        | Evaluation parameter tuning       | Medium          | High      | Pending                                            |
+| 8        | Opening and time management       | Medium          | Medium    | Pending                                            |
+| 9        | Tablebases                        | Low–medium      | Medium    | Pending                                            |
+| 10       | Lazy SMP                          | High            | High      | Pending                                            |
+| 11       | NNUE                              | Very high       | Very high | Pending                                            |
 
 The order represents the recommended development sequence, not a strict dependency between every milestone.
 
@@ -152,12 +153,16 @@ Configuration:
 - Opening book: disabled.
 - Fixed-depth search.
 
-| Metric        |        Depth 6 |       Depth 10 |
-| ------------- | -------------: | -------------: |
-| Positions     |             32 |             32 |
-| Nodes         |        305,652 |      2,947,521 |
-| Baseline time |     276–277 ms |       2,441 ms |
-| Baseline NPS  | ~1.106 million | ~1.208 million |
+The current known-good baseline includes the accepted enemy-pawn attack-map optimization.
+
+| Metric              |      Depth 6 |     Depth 10 |
+| ------------------- | -----------: | -----------: |
+| Positions           |           32 |           32 |
+| Nodes               |      305,652 |    2,947,521 |
+| Current median time |       279 ms |     2,349 ms |
+| Approximate NPS     | 1.10 million | 1.25 million |
+
+The timing figures are machine- and load-dependent. Use repeated runs and compare medians.
 
 ### Benchmark signatures
 
@@ -174,8 +179,6 @@ b4f2a473a99096a460119480e483545239c00ad9c931730f77ce9d07fe498f91
 ```
 
 These signatures are the current known-good baseline.
-
-Execution time and NPS are machine- and load-dependent. Compare repeated runs and use median execution time rather than relying on a single measurement.
 
 ## 0.3. Integrate benchmark verification into tests
 
@@ -246,9 +249,32 @@ Other sampled functions included:
 
 These percentages represent sampled CPU attribution, not exclusive execution-time measurements. Parent and child function samples must not be added together as if they were independent costs.
 
+### Updated depth-10 CPU profile
+
+A later profile contained approximately 1,890 ticks:
+
+| Function                    |           CPU samples |
+| --------------------------- | --------------------: |
+| `evalSide`                  |                 18.7% |
+| `evalPiece`                 |                 14.3% |
+| `addPositiveRay`            |                 11.4% |
+| `rookAttacks`               |                  8.0% |
+| `bishopAttacks`             |                  5.8% |
+| `negamax`                   |                  5.3% |
+| `isSquareAttacked`          |                  4.6% |
+| `queenAttacks`              |                  3.2% |
+| `genPawn`                   |                  3.1% |
+| `makeMove`                  |                  2.5% |
+| `qsearch`                   |                  2.4% |
+| `unmakeMove`                |                  2.3% |
+| `addNegativeRay`            |                  1.5% |
+| `popcount` and `popcount32` | Less than 1% combined |
+
+These profiles identify where CPU samples were observed. They do not prove that a proposed replacement will be faster.
+
 ### Initial conclusions
 
-The main optimization targets are:
+The main optimization targets identified by profiling were:
 
 1. Evaluation, particularly `evalSide` and `evalPiece`.
 2. Sliding-piece attack generation.
@@ -256,38 +282,91 @@ The main optimization targets are:
 4. Search and move-generation hot paths.
 5. Make/unmake and move ordering.
 
-The profile is a starting point for optimization, not proof that any specific implementation change will improve performance.
+The subsequent experiments documented below show that not every apparent hot spot is worth optimizing. Profiling is a guide for choosing experiments, not proof that a particular implementation change will improve performance.
 
 ## 0.5. Performance experiments
 
-The following experiments have been attempted and rejected:
+The following experiments have been evaluated against the fixed-depth benchmark.
 
-### Local occupancy caching in evaluation
+### Accepted: Bitwise enemy-pawn attack map
 
-Attempted to cache board occupancy values locally in `evalSide` and pass them into `evalPiece`.
+Replaced the opponent-pawn iteration and attack-table lookups in `evalSide()` with bitwise shifts and file masks.
 
-Result:
+Results:
 
-- Benchmark signatures preserved.
+| Benchmark |   Before |    After | Improvement |
+| --------- | -------: | -------: | ----------: |
+| Depth 6   |   293 ms |   279 ms |        4.8% |
+| Depth 10  | 2,442 ms | 2,367 ms |        3.1% |
+
+Correctness validation:
+
+- All 64 individual pawn-square configurations tested for both colours.
+- 1,000 deterministic random combined configurations per colour.
+- Typecheck, lint and full test suite passed.
+- Identical node counts and benchmark signatures before and after the optimization.
+
+The optimization was committed.
+
+Decision: **Accepted.** Keep the bitwise implementation.
+
+### Rejected: Knight evaluation specialization
+
+Attempted to separate knight evaluation from the shared `evalPiece()` implementation.
+
+Results:
+
 - No repeatable performance improvement.
-- Depth-6 measurements were slower in the observed runs.
-- Depth-10 measurements were effectively unchanged.
+- Depth-10 median changed from 2,349 ms to 2,352 ms.
+- Node count and benchmark signature remained unchanged.
 
-Decision: Rejected.
+Decision: **Rejected.** Keep the shared implementation.
 
-### Ray-function conditional restructuring
+### Rejected: Ray-function branch simplification
 
-Attempted to simplify blocker selection in `addPositiveRay` and `addNegativeRay`.
+Attempted to simplify blocker selection in `addPositiveRay()` and `addNegativeRay()`.
 
-Result:
+Results:
 
-- Benchmark signatures preserved.
-- Depth-10 performance was effectively unchanged.
-- Depth-6 measurements were slower than the original baseline.
+- Depth-10 median changed from 2,349 ms to 2,370 ms.
+- No performance improvement.
+- Node count and benchmark signature remained unchanged.
 
-Decision: Rejected.
+Decision: **Rejected.** Retain the original implementation.
 
-Neither experiment should be retained solely for stylistic reasons.
+### Rejected: Occupancy-indexed slider attack tables
+
+Prototyped per-square rook and bishop attack tables using software occupancy-bit extraction.
+
+Correctness:
+
+- 50,000 randomized comparisons passed for rooks.
+- 50,000 randomized comparisons passed for bishops.
+
+Microbenchmark results:
+
+| Piece  | Ray implementation | Lookup implementation |  Difference |
+| ------ | -----------------: | --------------------: | ----------: |
+| Rook   |             5.8 ms |               13.1 ms | 125% slower |
+| Bishop |             5.3 ms |                8.0 ms |  53% slower |
+
+The lookup approach was slower because software occupancy extraction cost more than the existing ray lookups and bitscans in this JavaScript implementation.
+
+Decision: **Rejected.** Retain the existing ray-based implementation. Do not introduce the tested lookup-table approach without a materially different extraction method and new benchmark evidence.
+
+### Evaluation optimization investigation — Paused
+
+Several attempts to improve `evalSide()` and `evalPiece()` did not produce further repeatable gains.
+
+Decision: Stop pursuing evaluation micro-optimizations during the current development cycle. Revisit only if new profiling evidence identifies a concrete opportunity.
+
+### Overall conclusion
+
+The bitwise enemy-pawn attack-map optimization is the only accepted performance improvement from these experiments.
+
+The original ray-based slider implementation remains preferable to the tested lookup-table alternative.
+
+Do not repeat rejected experiments without a materially different implementation or new profiling evidence.
 
 ## Acceptance criteria
 
@@ -297,6 +376,8 @@ Neither experiment should be retained solely for stylistic reasons.
 - [x] Benchmark verification runs through the test suite.
 - [x] CPU profiles identify the largest performance bottlenecks.
 - [x] Baseline NPS and execution time are documented.
+- [x] At least one optimization has been accepted and correctness-validated.
+- [x] Rejected experiments and their measured results are documented.
 
 ---
 
@@ -442,7 +523,7 @@ Record:
 
 # 2. Search performance
 
-**Status: In progress**
+**Status: In progress — initial optimization cycle completed; further work deferred while moving to search-strength improvements.**
 
 **Objective:** Increase nodes searched per second without changing search behaviour.
 
@@ -519,17 +600,11 @@ Do not assume that native-engine cache optimizations transfer directly to JavaSc
 
 ## 2.6. Sliding-piece attacks
 
-Benchmark alternative implementations against the current ray-based attack generation.
-
-Candidates:
-
-- Precomputed attack tables.
-- Magic-style lookup.
-- Other JavaScript-compatible bitboard techniques.
-
 The current ray-based implementation uses precomputed directional ray tables and bit scans to locate the first blocker.
 
-Keep an alternative only if it improves measured performance without compromising correctness.
+An occupancy-indexed rook/bishop lookup-table prototype was tested and rejected: software occupancy extraction made it substantially slower than the current implementation.
+
+Do not repeat that implementation. Consider another slider approach only if it uses a materially different technique and is supported by new profiling and benchmark evidence.
 
 Existing randomized attack tests provide a strong correctness foundation.
 
@@ -548,6 +623,25 @@ Investigate:
 
 Avoid speculative micro-optimizations.
 
+## 2.8. Current direction
+
+The initial profiling and optimization cycle is complete.
+
+One evaluation optimization has been accepted: the bitwise enemy-pawn attack map. Further attempts involving evaluation specialization, ray-function restructuring and occupancy-indexed slider tables did not improve performance.
+
+The following areas are no longer active immediate targets:
+
+- Further `evalSide()` micro-optimizations.
+- Further `evalPiece()` specialization.
+- The tested occupancy-indexed slider-table approach.
+- The tested ray-function restructuring.
+
+The next development cycle should prioritize search architecture and playing strength rather than continuing low-level evaluation or slider-generation experiments.
+
+Search-performance work may resume when profiling identifies a new, concrete bottleneck or when a proposed change offers a measurable opportunity.
+
+Milestone 2 does not require every listed optimization to be implemented. It requires a disciplined measurement process and retention of demonstrably beneficial changes.
+
 ## Acceptance criteria
 
 - Perft remains correct.
@@ -560,11 +654,13 @@ Avoid speculative micro-optimizations.
 
 # 3. Search improvements
 
+**Status: Next milestone**
+
 **Objective:** Improve search selectivity, move ordering and tactical accuracy.
 
 This is expected to be one of the largest sources of Elo improvement for the current classical engine.
 
-Implement and test each technique independently.
+Implement and test each technique independently. First inspect the current search implementation and identify which techniques are already present; do not duplicate existing functionality.
 
 ## 3.1. Transposition table in quiescence search
 
@@ -1346,8 +1442,8 @@ Maintain a changelog of accepted strength improvements.
 Recommended format:
 
 | Date | Change | Games | Elo | Bounds | Result |
-| ---- | ------ | ----- | --- | ------ | ------ |
-| —    | —      | —     | —   | —      | —      |
+| ---- | ------ | ----: | --: | ------ | ------ |
+| —    | —      |     — |   — | —      | —      |
 
 Also record rejected experiments to avoid repeating unsuccessful work.
 
@@ -1367,7 +1463,7 @@ After several accepted changes:
 
 # Immediate development plan
 
-The benchmark and testing-validation foundations are complete. The current development cycle should focus on measured search-performance improvements, followed by search-strength work and evaluation diagnostics.
+The benchmark and testing-validation foundations are complete. The initial search-performance optimization cycle has produced one accepted optimization and documented several rejected alternatives. The next development cycle should focus on search-strength improvements.
 
 ## Milestone 1 — Testing infrastructure validation (completed)
 
@@ -1378,34 +1474,36 @@ The benchmark and testing-validation foundations are complete. The current devel
 - [x] Document anchor timeout and best-move/PV warning limitations.
 - [x] Make anchor calibration optional rather than a requirement for accepting engine changes.
 
-## Milestone 2 — Search performance (in progress)
+## Milestone 2 — Search performance (in progress; initial optimization cycle completed)
 
 - [x] Establish deterministic benchmark positions.
 - [x] Implement the benchmark command.
 - [x] Establish the initial node-count and search signatures.
 - [x] Add benchmark regression tests.
-- [x] Generate a CPU profile.
+- [x] Generate CPU profiles.
 - [x] Identify the largest performance bottlenecks.
 - [x] Record baseline NPS and execution time.
 - [x] Establish a repeatable optimization validation workflow.
-- [x] Test local occupancy caching in evaluation.
-- [x] Test ray-function conditional restructuring.
-- [x] Reject experiments without measurable improvement.
-- [ ] Investigate evaluation hot paths.
-- [ ] Investigate slider attack-generation alternatives.
-- [ ] Benchmark each promising alternative.
-- [ ] Retain only repeatable improvements.
+- [x] Implement and validate the bitwise enemy-pawn attack-map optimization.
+- [x] Test knight evaluation specialization and reject it due to no improvement.
+- [x] Test ray-function conditional restructuring and reject it due to no improvement.
+- [x] Test occupancy-indexed slider attack tables and reject them due to slower performance.
+- [x] Record experiments and decisions to avoid repeating unsuccessful work.
+- [ ] Investigate new search-performance bottlenecks only when supported by profiling evidence.
+- [ ] Retain further optimizations only when repeatable improvements are demonstrated.
 
-## Milestone 3 — Search strength
+## Milestone 3 — Search strength (next)
 
-- [ ] Audit existing search heuristics.
-- [ ] Identify missing or incomplete techniques.
-- [ ] Implement quiescence TT support if absent.
-- [ ] Test continuation history.
-- [ ] Test capture history.
-- [ ] Test improved LMR.
-- [ ] Test futility and late move pruning.
-- [ ] Test the improving heuristic.
+- [ ] Audit existing search heuristics and identify what is already implemented.
+- [ ] Identify the highest-value missing or incomplete techniques.
+- [ ] Inspect quiescence-search transposition-table support.
+- [ ] Evaluate continuation history.
+- [ ] Evaluate capture history.
+- [ ] Evaluate counter-move ordering.
+- [ ] Evaluate history-based LMR improvements.
+- [ ] Evaluate futility and late-move pruning.
+- [ ] Evaluate the improving heuristic.
+- [ ] Test each meaningful change independently using correctness tests and SPRT.
 
 Do not implement a technique twice if it is already present in the current engine.
 
