@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { Board } from '../src/core/board.js';
-import { START_FEN } from '../src/core/fen.js';
-import { divide, perft } from '../src/movegen/perft.js';
+import { Board } from '../../src/core/board.js';
+import { START_FEN } from '../../src/core/fen.js';
+import { divide, perft } from '../../src/movegen/perft.js';
 
 interface PerftCase {
   name: string;

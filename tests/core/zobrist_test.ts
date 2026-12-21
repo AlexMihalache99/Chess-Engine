@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Board } from '../src/core/board.js';
-import { NO_PIECE, W_KNIGHT, W_PAWN } from '../src/core/types.js';
+import { Board } from '../../src/core/board.js';
+import { NO_PIECE, W_KNIGHT, W_PAWN } from '../../src/core/types.js';
 import {
   ZOBRIST_CASTLE_HI,
   ZOBRIST_CASTLE_LO,
@@ -10,8 +10,8 @@ import {
   ZOBRIST_PIECE_LO,
   ZOBRIST_SIDE_HI,
   ZOBRIST_SIDE_LO,
-} from '../src/core/zobrist.js';
-import { assertBoardConsistent, makeRng } from './helpers.js';
+} from '../../src/core/zobrist.js';
+import { assertBoardConsistent, makeRng } from './../helpers.js';
 
 describe('zobrist keys', () => {
   it('are non-zero and pairwise distinct', () => {

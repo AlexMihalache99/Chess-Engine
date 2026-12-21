@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BLACK, WHITE } from '../src/core/types.js';
-import type { GoParams } from '../src/uci/protocol.js';
-import { computeTimeLimits } from '../src/uci/time.js';
+import { BLACK, WHITE } from '../../src/core/types.js';
+import type { GoParams } from '../../src/uci/protocol.js';
+import { computeTimeLimits } from '../../src/uci/time.js';
 
 function go(partial: Partial<GoParams>): GoParams {
   return { infinite: false, ponder: false, ...partial };

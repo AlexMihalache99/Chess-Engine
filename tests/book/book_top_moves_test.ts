@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { bookKey } from '../src/book/book.js';
-import { buildBookText } from '../src/book/builder.js';
-import { extractGames } from '../src/book/pgn.js';
-import { Board } from '../src/core/board.js';
+import { bookKey } from '../../src/book/book.js';
+import { buildBookText } from '../../src/book/builder.js';
+import { extractGames } from '../../src/book/pgn.js';
+import { Board } from '../../src/core/board.js';
 
 function boardOf(fen?: string): Board {
   const board = new Board();

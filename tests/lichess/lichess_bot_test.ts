@@ -1,14 +1,14 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { describe, expect, it } from 'vitest';
-import { LichessApi, LichessHttpError } from '../src/lichess/api.js';
-import { LichessBot, type BotApi } from '../src/lichess/bot.js';
-import { parseConfig } from '../src/lichess/config.js';
-import type { AccountInfo } from '../src/lichess/events.js';
-import { GameSession } from '../src/lichess/game.js';
-import type { DeclineReason } from '../src/lichess/policy.js';
-import type { EngineSession, SearchOutcome } from '../src/lichess/uci-client.js';
-import { silentLogger } from '../src/lichess/util.js';
+import { LichessApi, LichessHttpError } from '../../src/lichess/api.js';
+import { LichessBot, type BotApi } from '../../src/lichess/bot.js';
+import { parseConfig } from '../../src/lichess/config.js';
+import type { AccountInfo } from '../../src/lichess/events.js';
+import { GameSession } from '../../src/lichess/game.js';
+import type { DeclineReason } from '../../src/lichess/policy.js';
+import type { EngineSession, SearchOutcome } from '../../src/lichess/uci-client.js';
+import { silentLogger } from '../../src/lichess/util.js';
 
 // ---- a tiny fake Lichess server ------------------------------------------------------------
 

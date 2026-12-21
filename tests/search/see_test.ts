@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { Board } from '../src/core/board.js';
-import { parseMove } from '../src/movegen/notation.js';
-import { see } from '../src/search/see.js';
+import { Board } from '../../src/core/board.js';
+import { parseMove } from '../../src/movegen/notation.js';
+import { see } from '../../src/search/see.js';
 
 function seeOf(fen: string, uci: string): number {
   const board = new Board();

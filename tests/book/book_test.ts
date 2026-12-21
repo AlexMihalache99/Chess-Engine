@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildBookText } from '../src/book/builder.js';
-import { extractGames, tokenizeMovetext } from '../src/book/pgn.js';
-import { parseSan } from '../src/book/san.js';
-import { Board } from '../src/core/board.js';
-import { moveToUci } from '../src/movegen/move.js';
-import { parseMove } from '../src/movegen/notation.js';
+import { buildBookText } from '../../src/book/builder.js';
+import { extractGames, tokenizeMovetext } from '../../src/book/pgn.js';
+import { parseSan } from '../../src/book/san.js';
+import { Board } from '../../src/core/board.js';
+import { moveToUci } from '../../src/movegen/move.js';
+import { parseMove } from '../../src/movegen/notation.js';
 import {
   Book,
   BOOK_BINARY_HEADER_SIZE,
@@ -12,7 +12,7 @@ import {
   BOOK_BINARY_RECORD_SIZE,
   BOOK_BINARY_VERSION,
   bookKey,
-} from '../src/book/book.js';
+} from '../../src/book/book.js';
 
 function boardOf(fen?: string): Board {
   const board = new Board();

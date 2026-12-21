@@ -13,10 +13,10 @@ import {
   bishopAttacks,
   queenAttacks,
   rookAttacks,
-} from '../src/core/attacks.js';
-import { popcount, squareHi, squareLo } from '../src/core/bitboard.js';
-import { BLACK, WHITE, parseSquare } from '../src/core/types.js';
-import { makeRng, squaresOf } from './helpers.js';
+} from '../../src/core/attacks.js';
+import { popcount, squareHi, squareLo } from '../../src/core/bitboard.js';
+import { BLACK, WHITE, parseSquare } from '../../src/core/types.js';
+import { makeRng, squaresOf } from './../helpers.js';
 
 const sq = (name: string): number => parseSquare(name);
 const sqs = (...names: string[]): number[] => names.map(sq).sort((a, b) => a - b);

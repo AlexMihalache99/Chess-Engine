@@ -10,9 +10,9 @@ import {
   BOOK_BINARY_RECORD_SIZE,
   BOOK_BINARY_VERSION,
   bookKey,
-} from '../src/book/book.js';
-import { Board } from '../src/core/board.js';
-import { moveToUci } from '../src/movegen/move.js';
+} from '../../src/book/book.js';
+import { Board } from '../../src/core/board.js';
+import { moveToUci } from '../../src/movegen/move.js';
 
 const directories: string[] = [];
 

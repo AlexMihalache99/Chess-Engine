@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { ConfigError, parseConfig } from '../src/lichess/config.js';
+import { ConfigError, parseConfig } from '../../src/lichess/config.js';
 import {
   shouldAcceptDraw,
   shouldOfferDraw,
   shouldResign,
   updateTrackers,
   type Trackers,
-} from '../src/lichess/decisions.js';
-import { parseGameEvent, parseIncomingEvent, type Challenge } from '../src/lichess/events.js';
-import { NdjsonParser } from '../src/lichess/ndjson.js';
-import { decideChallenge, type Decision } from '../src/lichess/policy.js';
-import { Backoff } from '../src/lichess/util.js';
+} from '../../src/lichess/decisions.js';
+import { parseGameEvent, parseIncomingEvent, type Challenge } from '../../src/lichess/events.js';
+import { NdjsonParser } from '../../src/lichess/ndjson.js';
+import { decideChallenge, type Decision } from '../../src/lichess/policy.js';
+import { Backoff } from '../../src/lichess/util.js';
 
 const encode = (text: string): Uint8Array => new TextEncoder().encode(text);
 

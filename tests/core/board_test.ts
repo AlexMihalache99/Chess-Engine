@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Board } from '../src/core/board.js';
-import { BLACK, WHITE, parseSquare } from '../src/core/types.js';
+import { Board } from '../../src/core/board.js';
+import { BLACK, WHITE, parseSquare } from '../../src/core/types.js';
 
 function boardOf(fen: string): Board {
   const board = new Board();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { MATE, mateInMoves, scoreFromTT, scoreToTT } from '../src/search/score.js';
-import { BOUND_EXACT, BOUND_LOWER, BOUND_UPPER, TranspositionTable } from '../src/search/tt.js';
+import { MATE, mateInMoves, scoreFromTT, scoreToTT } from '../../src/search/score.js';
+import { BOUND_EXACT, BOUND_LOWER, BOUND_UPPER, TranspositionTable } from '../../src/search/tt.js';
 
 describe('TranspositionTable', () => {
   it('starts empty and round-trips an entry', () => {

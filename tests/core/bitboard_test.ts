@@ -11,8 +11,8 @@ import {
   popcount32,
   squareHi,
   squareLo,
-} from '../src/core/bitboard.js';
-import { makeRng } from './helpers.js';
+} from '../../src/core/bitboard.js';
+import { makeRng } from './../helpers.js';
 
 function naivePopcount(x: number): number {
   let v = x >>> 0;

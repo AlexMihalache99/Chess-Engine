@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { Board } from '../src/core/board.js';
-import { FenError, START_FEN } from '../src/core/fen.js';
-import { popcount } from '../src/core/bitboard.js';
-import { BLACK, E1, E8, NO_PIECE, W_KING, WHITE } from '../src/core/types.js';
-import { assertBoardConsistent } from './helpers.js';
+import { Board } from '../../src/core/board.js';
+import { FenError, START_FEN } from '../../src/core/fen.js';
+import { popcount } from '../../src/core/bitboard.js';
+import { BLACK, E1, E8, NO_PIECE, W_KING, WHITE } from '../../src/core/types.js';
+import { assertBoardConsistent } from './../helpers.js';
 
 const ROUND_TRIP_FENS = [
   START_FEN,

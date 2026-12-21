@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { START_FEN } from '../src/core/fen.js';
-import { FLAG_DOUBLE_PUSH, encodeMove } from '../src/movegen/move.js';
-import type { SearchInfo } from '../src/search/search.js';
-import { DEFAULT_OPTIONS, applyOption, type OptionValues } from '../src/uci/options.js';
+import { START_FEN } from '../../src/core/fen.js';
+import { FLAG_DOUBLE_PUSH, encodeMove } from '../../src/movegen/move.js';
+import type { SearchInfo } from '../../src/search/search.js';
+import { DEFAULT_OPTIONS, applyOption, type OptionValues } from '../../src/uci/options.js';
 import {
   formatBestMove,
   formatInfo,
@@ -10,7 +10,7 @@ import {
   parseGo,
   parsePosition,
   parseSetOption,
-} from '../src/uci/protocol.js';
+} from '../../src/uci/protocol.js';
 
 const words = (text: string): string[] => (text === '' ? [] : text.split(' '));
 

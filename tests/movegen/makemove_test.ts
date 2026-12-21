@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { Board } from '../src/core/board.js';
-import { START_FEN } from '../src/core/fen.js';
-import { QUEEN } from '../src/core/types.js';
-import { makeNullMove, makeMove, unmakeMove, unmakeNullMove } from '../src/movegen/make.js';
-import { MoveList, isCapture, movePromo, moveToUci } from '../src/movegen/move.js';
-import { generateMoves } from '../src/movegen/movegen.js';
-import { parseMove } from '../src/movegen/notation.js';
-import { assertBoardConsistent, boardProblem, makeRng } from './helpers.js';
+import { Board } from '../../src/core/board.js';
+import { START_FEN } from '../../src/core/fen.js';
+import { QUEEN } from '../../src/core/types.js';
+import { makeNullMove, makeMove, unmakeMove, unmakeNullMove } from '../../src/movegen/make.js';
+import { MoveList, isCapture, movePromo, moveToUci } from '../../src/movegen/move.js';
+import { generateMoves } from '../../src/movegen/movegen.js';
+import { parseMove } from '../../src/movegen/notation.js';
+import { assertBoardConsistent, boardProblem, makeRng } from './../helpers.js';
 
 function boardOf(fen: string): Board {
   const board = new Board();

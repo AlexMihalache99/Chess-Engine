@@ -9,12 +9,12 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { Board } from '../src/core/board.js';
-import { START_FEN } from '../src/core/fen.js';
-import { makeMove } from '../src/movegen/make.js';
-import { parseMove } from '../src/movegen/notation.js';
-import { ENGINE_AUTHOR, ENGINE_NAME, ENGINE_VERSION } from '../src/uci/engine-info.js';
-import { OPTION_LINES } from '../src/uci/options.js';
+import { Board } from '../../src/core/board.js';
+import { START_FEN } from '../../src/core/fen.js';
+import { makeMove } from '../../src/movegen/make.js';
+import { parseMove } from '../../src/movegen/notation.js';
+import { ENGINE_AUTHOR, ENGINE_NAME, ENGINE_VERSION } from '../../src/uci/engine-info.js';
+import { OPTION_LINES } from '../../src/uci/options.js';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import {
@@ -23,9 +23,9 @@ import {
   BOOK_BINARY_MAGIC,
   BOOK_BINARY_RECORD_SIZE,
   BOOK_BINARY_VERSION,
-} from '../src/book/book.js';
+} from '../../src/book/book.js';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const MAIN = path.join(ROOT, 'dist', 'uci', 'main.js');
 
 const sleep = (ms: number): Promise<void> =>

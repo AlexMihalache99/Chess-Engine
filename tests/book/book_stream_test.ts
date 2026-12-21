@@ -2,8 +2,8 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { buildBookText, createBookBuilder } from '../src/book/builder.js';
-import { extractGames, readGames } from '../src/book/pgn.js';
+import { buildBookText, createBookBuilder } from '../../src/book/builder.js';
+import { extractGames, readGames } from '../../src/book/pgn.js';
 
 const PGN = [
   '[Event "Test"]',

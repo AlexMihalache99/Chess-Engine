@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Board } from '../src/core/board.js';
-import { QUEEN, BISHOP, KNIGHT, ROOK } from '../src/core/types.js';
+import { Board } from '../../src/core/board.js';
+import { QUEEN, BISHOP, KNIGHT, ROOK } from '../../src/core/types.js';
 import {
   FLAG_CAPTURE,
   FLAG_CASTLE_K,
@@ -17,9 +17,9 @@ import {
   movePromo,
   moveTo,
   moveToUci,
-} from '../src/movegen/move.js';
-import { generateMoves } from '../src/movegen/movegen.js';
-import { parseMove } from '../src/movegen/notation.js';
+} from '../../src/movegen/move.js';
+import { generateMoves } from '../../src/movegen/movegen.js';
+import { parseMove } from '../../src/movegen/notation.js';
 
 function boardOf(fen: string): Board {
   const board = new Board();
