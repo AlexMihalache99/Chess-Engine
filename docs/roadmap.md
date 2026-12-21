@@ -2,12 +2,9 @@
 
 ## Overview
 
-This roadmap describes the development plan for improving JokerAssassin's
-playing strength, search efficiency, evaluation quality and practical
-performance on Lichess.
+This roadmap describes the development plan for improving JokerAssassin's playing strength, search efficiency, evaluation quality and practical performance on Lichess.
 
-The primary objective is to gain Elo efficiently while maintaining
-correctness, reproducibility and a reliable testing infrastructure.
+The primary objective is to gain Elo efficiently while maintaining correctness, reproducibility and a reliable testing infrastructure.
 
 ## Development principles
 
@@ -18,10 +15,10 @@ correctness, reproducibility and a reliable testing infrastructure.
 - Never assume that a theoretically stronger technique improves this engine.
 - Keep only changes supported by testing.
 - Record accepted changes and their measured results.
+- Record rejected experiments to avoid repeating unsuccessful work.
 - Periodically verify overall strength against fixed anchor engines.
 
-All Elo estimates in this document are approximate and should not be
-treated as guaranteed gains.
+All Elo estimates in this document are approximate and should not be treated as guaranteed gains.
 
 ---
 
@@ -42,51 +39,56 @@ treated as guaranteed gains.
 - [x] Lichess bot deployment.
 - [x] Binary opening-book integration with the deployed bot.
 - [x] Node.js version support aligned with CI.
+- [x] Deterministic fixed-depth benchmark command.
+- [x] Fixed 32-position benchmark suite.
+- [x] Benchmark node-count and search-signature regression tests.
+- [x] Depth-6 and depth-10 benchmark baselines.
+- [x] Node.js CPU profiling workflow.
+- [x] Initial CPU bottleneck analysis.
+- [x] Performance optimization experiment and validation workflow.
 
 ## Current development priorities
 
-| Priority | Milestone                         | Expected impact | Effort    |
-| -------- | --------------------------------- | --------------- | --------- |
-| 0        | Benchmark and profiling           | Foundation      | Medium    |
-| 1        | Testing infrastructure validation | Foundation      | Medium    |
-| 2        | Search performance                | High            | High      |
-| 3        | Search improvements               | Very high       | High      |
-| 4        | Evaluation diagnostics            | Foundation      | Medium    |
-| 5        | Evaluation improvements           | High            | High      |
-| 6        | Search parameter tuning           | Medium          | Medium    |
-| 7        | Evaluation parameter tuning       | Medium          | High      |
-| 8        | Opening and time management       | Medium          | Medium    |
-| 9        | Tablebases                        | Low–medium      | Medium    |
-| 10       | Lazy SMP                          | High            | High      |
-| 11       | NNUE                              | Very high       | Very high |
+| Priority | Milestone | Expected impact | Effort | Status |
+| --- | --- | --- | --- | --- |
+| 0 | Benchmark and profiling | Foundation | Medium | Completed |
+| 1 | Testing infrastructure validation | Foundation | Medium | Partially completed |
+| 2 | Search performance | High | High | In progress |
+| 3 | Search improvements | Very high | High | Pending |
+| 4 | Evaluation diagnostics | Foundation | Medium | Pending |
+| 5 | Evaluation improvements | High | High | Pending |
+| 6 | Search parameter tuning | Medium | Medium | Pending |
+| 7 | Evaluation parameter tuning | Medium | High | Pending |
+| 8 | Opening and time management | Medium | Medium | Pending |
+| 9 | Tablebases | Low–medium | Medium | Pending |
+| 10 | Lazy SMP | High | High | Pending |
+| 11 | NNUE | Very high | Very high | Pending |
 
-The order represents the recommended development sequence, not a strict
-dependency between every milestone.
+The order represents the recommended development sequence, not a strict dependency between every milestone.
 
 ---
 
 # 0. Benchmark and profiling
 
-**Status:** Next milestone
+**Status: Completed**
 
-**Objective:** Establish a reproducible measurement system before making
-further changes to search or evaluation.
+**Objective:** Establish a reproducible measurement system before making further changes to search or evaluation.
 
 ## 0.1. Implement the benchmark command
 
-Add a UCI-compatible `bench` command that searches a fixed collection
-of representative positions at a fixed depth.
+A deterministic fixed-depth benchmark command is implemented.
 
-The benchmark should report:
+The benchmark searches a fixed collection of representative positions and reports:
 
 - Total searched positions.
 - Search depth.
 - Total nodes.
 - Elapsed time.
 - Nodes per second (NPS).
-- Best moves or another deterministic search signature.
+- Best moves and search results.
+- Deterministic benchmark signature.
 
-The benchmark must use:
+The benchmark uses:
 
 - A fixed position list.
 - A fixed search depth.
@@ -96,23 +98,36 @@ The benchmark must use:
 - Deterministic initialization.
 - No time-based stopping conditions.
 
-The position collection should include:
+The current suite contains 32 positions, including:
 
 - Opening positions.
+- French Defense variations.
+- Caro-Kann positions.
+- Other representative opening structures.
 - Tactical middlegames.
 - Quiet positional middlegames.
-- King-and-pawn endgames.
+- WAC tactical positions.
 - Rook endgames.
+- Pawn endgames.
+- Queen endgames.
 - Minor-piece endgames.
-- Positions with tactical threats.
-- Positions requiring defensive play.
+- Two-rook endgames.
+
+The suite is maintained in `src/bench/positions.ts`.
 
 ## 0.2. Establish benchmark signatures
 
-Record the current benchmark node count as the initial baseline.
+The benchmark uses a SHA-256 signature based on each position's:
 
-Changes that should preserve search behaviour must preserve the
-benchmark signature.
+- Name.
+- Search depth.
+- Score.
+- Best move.
+- Node count.
+
+Elapsed time is excluded because it varies between executions.
+
+Changes that should preserve search behaviour must preserve the benchmark signature.
 
 Examples:
 
@@ -122,60 +137,171 @@ Examples:
 - Move-generation optimizations.
 - Allocation reductions.
 
-Changes that intentionally alter search or evaluation may change the
-benchmark signature.
+Changes that intentionally alter search or evaluation may change the benchmark signature.
 
 A changed node count is not automatically a regression or improvement.
 
-## 0.3. Integrate benchmark verification into CI
+### Recorded benchmark baselines
 
-- [ ] Add a deterministic benchmark command.
-- [ ] Record the initial node-count signature.
-- [ ] Add an automated signature test.
-- [ ] Add a benchmark verification step to CI.
-- [ ] Document how to update the signature after intentional changes.
+Configuration:
+
+- Positions: 32.
+- Hash: 16 MB.
+- Threads: 1.
+- Opening book: disabled.
+- Fixed-depth search.
+
+| Metric | Depth 6 | Depth 10 |
+| --- | ---: | ---: |
+| Positions | 32 | 32 |
+| Nodes | 305,652 | 2,947,521 |
+| Baseline time | 276–277 ms | 2,441 ms |
+| Baseline NPS | ~1.106 million | ~1.208 million |
+
+### Benchmark signatures
+
+Depth 6:
+
+```text
+4c5b5fbbc7ff6c4f8b2155b58833d92188921b0fa6cb8a44219f826631ccdcd4
+```
+
+Depth 10:
+
+```text
+b4f2a473a99096a460119480e483545239c00ad9c931730f77ce9d07fe498f91
+```
+
+These signatures are the current known-good baseline.
+
+Execution time and NPS are machine- and load-dependent. Compare repeated runs and use median execution time rather than relying on a single measurement.
+
+## 0.3. Integrate benchmark verification into tests
+
+- [x] Add a deterministic benchmark command.
+- [x] Record the initial node-count and search signatures.
+- [x] Add an automated signature test.
+- [x] Verify the benchmark signature through the test suite and CI workflow.
+- [x] Document how to update the signature after intentional changes.
+
+The benchmark regression test is part of the existing test suite. It does not imply a separate benchmark CI job.
 
 ## 0.4. CPU profiling
 
 Use Node.js CPU profiling to identify actual bottlenecks.
 
+The benchmark is executed inside the profiled process.
+
 Example:
 
 ```bash
-node --cpu-prof dist/uci/main.js
+mkdir -p /tmp/joker-prof-depth10
+
+node --prof \
+  --logfile=/tmp/joker-prof-depth10/v8.log \
+  --import tsx \
+  scripts/bench.ts 10 16 \
+  > /tmp/joker-prof-depth10/bench.txt 2>&1
+
+PROFILE=$(find /tmp/joker-prof-depth10 -maxdepth 1 \
+  -name 'isolate-*-v8.log' -print | head -n 1)
+
+node --prof-process "$PROFILE" \
+  > /tmp/joker-prof-depth10/profile.txt
+
+sed -n '1,180p' /tmp/joker-prof-depth10/profile.txt
 ```
 
-Run the benchmark inside the profiled process.
+### Initial depth-10 CPU profile
 
-Investigate time spent in:
+The first substantial profile contained approximately 1,990 CPU ticks.
 
-- Search.
-- Quiescence search.
-- Evaluation.
-- Move generation.
-- Move ordering.
-- Transposition-table access.
-- Make/unmake move.
-- Attack generation.
-- Hash computation.
-- Memory allocation.
-- Garbage collection.
+The largest sampled JavaScript functions were:
 
-Create a baseline performance report before implementing optimizations.
+| Function | CPU samples |
+| --- | ---: |
+| `evalSide` | 19.0% |
+| `evalPiece` | 13.5% |
+| `addPositiveRay` | 11.1% |
+| `rookAttacks` | 7.2% |
+| `bishopAttacks` | 6.5% |
+| `isSquareAttacked` | 5.0% |
+| `negamax` | 5.0% |
+| `queenAttacks` | 3.8% |
+| `genPawn` | 3.3% |
+| `makeMove` | 2.9% |
+
+Other sampled functions included:
+
+- `qsearch`.
+- `scoreMoves`.
+- `unmakeMove`.
+- `kingSquare`.
+- `generateMoves`.
+- `genSliders`.
+- `see`.
+- `addNegativeRay`.
+- `isAttackedOcc`.
+
+These percentages represent sampled CPU attribution, not exclusive execution-time measurements. Parent and child function samples must not be added together as if they were independent costs.
+
+### Initial conclusions
+
+The main optimization targets are:
+
+1. Evaluation, particularly `evalSide` and `evalPiece`.
+2. Sliding-piece attack generation.
+3. Attack detection.
+4. Search and move-generation hot paths.
+5. Make/unmake and move ordering.
+
+The profile is a starting point for optimization, not proof that any specific implementation change will improve performance.
+
+## 0.5. Performance experiments
+
+The following experiments have been attempted and rejected:
+
+### Local occupancy caching in evaluation
+
+Attempted to cache board occupancy values locally in `evalSide` and pass them into `evalPiece`.
+
+Result:
+
+- Benchmark signatures preserved.
+- No repeatable performance improvement.
+- Depth-6 measurements were slower in the observed runs.
+- Depth-10 measurements were effectively unchanged.
+
+Decision: Rejected.
+
+### Ray-function conditional restructuring
+
+Attempted to simplify blocker selection in `addPositiveRay` and `addNegativeRay`.
+
+Result:
+
+- Benchmark signatures preserved.
+- Depth-10 performance was effectively unchanged.
+- Depth-6 measurements were slower than the original baseline.
+
+Decision: Rejected.
+
+Neither experiment should be retained solely for stylistic reasons.
 
 ## Acceptance criteria
 
-- Benchmark is reproducible.
-- Node count is stable across repeated runs.
-- Benchmark passes in CI.
-- CPU profiles identify the largest performance bottlenecks.
-- Baseline NPS and execution time are documented.
+- [x] Benchmark is reproducible.
+- [x] Node count is stable across repeated runs.
+- [x] Benchmark regression test is present.
+- [x] Benchmark verification runs through the test suite.
+- [x] CPU profiles identify the largest performance bottlenecks.
+- [x] Baseline NPS and execution time are documented.
 
 ---
 
 # 1. Testing infrastructure validation
 
-**Status:** Partially implemented
+**Status: Partially implemented**
 
 **Objective:** Ensure that measured Elo differences are trustworthy.
 
@@ -265,18 +391,17 @@ Use SPRT for strength changes.
 
 Typical hypotheses:
 
-| Change type                       | Initial SPRT bounds         |
-| --------------------------------- | --------------------------- |
-| Small search improvement          | [0, 5]                      |
-| Evaluation improvement            | [0, 5]                      |
-| Parameter tuning                  | [0, 3]                      |
-| Time management                   | [0, 3]                      |
+| Change type | Initial SPRT bounds |
+| --- | --- |
+| Small search improvement | [0, 5] |
+| Evaluation improvement | [0, 5] |
+| Parameter tuning | [0, 3] |
+| Time management | [0, 3] |
 | Behaviour-preserving optimization | Fixed-depth benchmark first |
 
 Bounds should be selected before testing.
 
-A short match with a positive Elo estimate is not sufficient evidence
-that a change improves playing strength.
+A short match with a positive Elo estimate is not sufficient evidence that a change improves playing strength.
 
 Record:
 
@@ -303,10 +428,13 @@ Record:
 
 # 2. Search performance
 
-**Objective:** Increase nodes searched per second without changing
-search behaviour.
+**Status: In progress**
+
+**Objective:** Increase nodes searched per second without changing search behaviour.
 
 Prioritize optimizations according to profiling results.
+
+Use the benchmark baselines from Section 0 for every experiment.
 
 ## 2.1. Incremental evaluation
 
@@ -320,8 +448,7 @@ Potential candidates:
 - Bishop pair.
 - Pawn-structure features.
 
-Update relevant values during make/unmake move instead of recomputing
-them from scratch.
+Update relevant values during make/unmake move instead of recomputing them from scratch.
 
 Requirements:
 
@@ -374,13 +501,11 @@ Investigate:
 - Cache locality.
 - Entry size.
 
-Do not assume that native-engine cache optimizations transfer
-directly to JavaScript.
+Do not assume that native-engine cache optimizations transfer directly to JavaScript.
 
 ## 2.6. Sliding-piece attacks
 
-Benchmark alternative implementations against the current ray-based
-attack generation.
+Benchmark alternative implementations against the current ray-based attack generation.
 
 Candidates:
 
@@ -388,8 +513,11 @@ Candidates:
 - Magic-style lookup.
 - Other JavaScript-compatible bitboard techniques.
 
-Keep an implementation only if it improves measured performance
-without compromising correctness.
+The current ray-based implementation uses precomputed directional ray tables and bit scans to locate the first blocker.
+
+Keep an alternative only if it improves measured performance without compromising correctness.
+
+Existing randomized attack tests provide a strong correctness foundation.
 
 ## 2.7. V8 optimization
 
@@ -418,11 +546,9 @@ Avoid speculative micro-optimizations.
 
 # 3. Search improvements
 
-**Objective:** Improve search selectivity, move ordering and tactical
-accuracy.
+**Objective:** Improve search selectivity, move ordering and tactical accuracy.
 
-This is expected to be one of the largest sources of Elo improvement
-for the current classical engine.
+This is expected to be one of the largest sources of Elo improvement for the current classical engine.
 
 Implement and test each technique independently.
 
@@ -451,8 +577,7 @@ Measure its effect independently.
 
 ## 3.3. Counter-move heuristic
 
-Prioritize moves that have historically been effective responses
-to the opponent's previous move.
+Prioritize moves that have historically been effective responses to the opponent's previous move.
 
 ## 3.4. Capture history
 
@@ -496,8 +621,7 @@ Investigate static exchange evaluation for:
 
 ## 3.9. Improving heuristic
 
-Track whether the current static evaluation is better than the
-evaluation two plies earlier.
+Track whether the current static evaluation is better than the evaluation two plies earlier.
 
 Use this information to adjust:
 
@@ -508,8 +632,7 @@ Use this information to adjust:
 
 ## 3.10. Singular extensions
 
-Investigate extending a strong TT move when alternative moves
-appear significantly worse.
+Investigate extending a strong TT move when alternative moves appear significantly worse.
 
 Requires careful handling of:
 
@@ -520,13 +643,11 @@ Requires careful handling of:
 
 ## 3.11. Multi-cut pruning
 
-Investigate pruning when several moves independently demonstrate
-a strong cutoff.
+Investigate pruning when several moves independently demonstrate a strong cutoff.
 
 ## 3.12. ProbCut
 
-Investigate reduced-depth searches to identify positions likely
-to exceed the beta bound.
+Investigate reduced-depth searches to identify positions likely to exceed the beta bound.
 
 ## 3.13. Verified null-move pruning
 
@@ -557,8 +678,7 @@ Periodically test the combined improvements at a longer time control.
 
 # 4. Evaluation diagnostics
 
-**Objective:** Identify systematic evaluation weaknesses before adding
-new evaluation terms.
+**Objective:** Identify systematic evaluation weaknesses before adding new evaluation terms.
 
 ## 4.1. Position analysis
 
@@ -572,8 +692,7 @@ Use the engine's analysis tools to inspect:
 
 ## 4.2. Engine disagreement dataset
 
-Collect positions where JokerAssassin and a stronger reference
-engine disagree significantly.
+Collect positions where JokerAssassin and a stronger reference engine disagree significantly.
 
 Include:
 
@@ -622,8 +741,7 @@ Categories:
 - Minor-piece endings.
 - Positional weaknesses.
 
-Prefer expected properties over requiring one exact best move
-when multiple moves are reasonable.
+Prefer expected properties over requiring one exact best move when multiple moves are reasonable.
 
 These tests supplement SPRT; they do not replace it.
 
@@ -676,8 +794,7 @@ Examples:
 
 Consider a small king-and-pawn-versus-king bitbase.
 
-Generate or integrate a verified representation of theoretical
-win/draw outcomes.
+Generate or integrate a verified representation of theoretical win/draw outcomes.
 
 Use it only for supported positions.
 
@@ -726,8 +843,7 @@ Potential components:
 
 ## 5.8. Tapered evaluation
 
-Review the existing interpolation between middlegame and endgame
-scores.
+Review the existing interpolation between middlegame and endgame scores.
 
 Ensure that new features use appropriate phase-dependent weights.
 
@@ -762,8 +878,7 @@ Potential parameters:
 - History bonuses and maluses.
 - Time-management factors.
 
-Do not expose experimental tuning options in the normal production
-UCI interface unless intentionally supported.
+Do not expose experimental tuning options in the normal production UCI interface unless intentionally supported.
 
 ## 6.2. Implement SPSA infrastructure
 
@@ -926,8 +1041,7 @@ Investigate:
 - Correct stop handling.
 - Resource usage.
 
-Enable only when the deployment environment has sufficient
-available CPU resources.
+Enable only when the deployment environment has sufficient available CPU resources.
 
 ---
 
@@ -948,8 +1062,7 @@ Verify:
 
 ## 9.2. In-engine tablebase support
 
-Consider native engine integration only if practical benefits justify
-the implementation effort.
+Consider native engine integration only if practical benefits justify the implementation effort.
 
 Potential functionality:
 
@@ -958,8 +1071,7 @@ Potential functionality:
 - Correct handling of the fifty-move rule.
 - Tablebase-aware score representation.
 
-Prioritize bot-level integration before developing a custom
-TypeScript tablebase implementation.
+Prioritize bot-level integration before developing a custom TypeScript tablebase implementation.
 
 ---
 
@@ -994,8 +1106,7 @@ Design and validate:
 - Replacement policy.
 - Collision handling.
 
-Do not assume ordinary shared-memory reads and writes are sufficient
-for correctness.
+Do not assume ordinary shared-memory reads and writes are sufficient for correctness.
 
 ## 10.3. Search coordination
 
@@ -1031,8 +1142,7 @@ Use equal wall-clock time for strength comparisons.
 
 # 11. NNUE evaluation
 
-**Objective:** Investigate a compact neural-network evaluation
-as a long-term architectural improvement.
+**Objective:** Investigate a compact neural-network evaluation as a long-term architectural improvement.
 
 Treat NNUE as a separate major project.
 
@@ -1100,16 +1210,13 @@ Validate incremental results against full recomputation.
 
 ## 11.6. Strength testing
 
-Compare the NNUE engine against the classical evaluation engine
-at equal wall-clock time.
+Compare the NNUE engine against the classical evaluation engine at equal wall-clock time.
 
-A stronger evaluation that makes search significantly slower
-may not produce a net Elo gain.
+A stronger evaluation that makes search significantly slower may not produce a net Elo gain.
 
 ## Strategic decision
 
-If NNUE becomes the primary evaluation direction, reduce investment
-in extensive classical evaluation features and Texel tuning.
+If NNUE becomes the primary evaluation direction, reduce investment in extensive classical evaluation features and Texel tuning.
 
 Prioritize:
 
@@ -1142,6 +1249,8 @@ Record:
 - Benchmark performance.
 - Relevant test results.
 
+For behaviour-preserving performance work, use the fixed-depth benchmark.
+
 ## 3. Implement the change
 
 Keep the implementation focused on one experiment.
@@ -1169,6 +1278,8 @@ Compare:
 
 Investigate unexpected differences.
 
+Use multiple runs and compare median execution times.
+
 ## 6. Run strength testing
 
 ```bash
@@ -1177,15 +1288,14 @@ npm run sprt -- <baseline> <candidate>
 
 Use predefined test bounds and configurations.
 
-Do not stop a test early merely because the current Elo estimate
-looks favourable.
+Do not stop a test early merely because the current Elo estimate looks favourable.
 
 ## 7. Evaluate the result
 
 ### Accepted
 
 - Correctness checks pass.
-- SPRT supports the improvement.
+- SPRT supports the improvement when applicable.
 - No unacceptable performance or stability regression.
 
 ### Rejected
@@ -1193,6 +1303,7 @@ looks favourable.
 - SPRT supports the null hypothesis.
 - Correctness regression.
 - Unacceptable performance regression.
+- No repeatable performance benefit for a behaviour-preserving optimization.
 
 ### Inconclusive
 
@@ -1221,8 +1332,8 @@ Maintain a changelog of accepted strength improvements.
 Recommended format:
 
 | Date | Change | Games | Elo | Bounds | Result |
-| ---- | ------ | ----- | --- | ------ | ------ |
-| —    | —      | —     | —   | —      | —      |
+| --- | --- | --- | --- | --- | --- |
+| — | — | — | — | — | — |
 
 Also record rejected experiments to avoid repeating unsuccessful work.
 
@@ -1242,17 +1353,25 @@ After several accepted changes:
 
 # Immediate development plan
 
-The next development cycle should focus on the following tasks.
+The benchmark and profiling foundation is complete. The next development cycle should focus on measured performance improvements, followed by testing reliability and search-strength work.
 
-## Milestone 1 — Benchmark infrastructure
+## Milestone 1 — Search performance
 
-- [ ] Inspect current search implementation.
-- [ ] Design deterministic benchmark positions.
-- [ ] Implement the `bench` command.
-- [ ] Establish the initial node-count signature.
-- [ ] Add benchmark tests.
-- [ ] Integrate signature verification into CI.
-- [ ] Document benchmark usage.
+- [x] Establish deterministic benchmark positions.
+- [x] Implement the benchmark command.
+- [x] Establish the initial node-count and search signatures.
+- [x] Add benchmark regression tests.
+- [x] Generate a CPU profile.
+- [x] Identify the largest performance bottlenecks.
+- [x] Record baseline NPS and execution time.
+- [x] Establish a repeatable optimization validation workflow.
+- [x] Test local occupancy caching in evaluation.
+- [x] Test ray-function conditional restructuring.
+- [x] Reject experiments without measurable improvement.
+- [ ] Investigate evaluation hot paths.
+- [ ] Investigate slider attack-generation alternatives.
+- [ ] Benchmark each promising alternative.
+- [ ] Retain only repeatable improvements.
 
 ## Milestone 2 — Testing reliability
 
@@ -1262,16 +1381,7 @@ The next development cycle should focus on the following tasks.
 - [ ] Standardize testing configurations.
 - [ ] Document reliable SPRT and anchor procedures.
 
-## Milestone 3 — Performance baseline
-
-- [ ] Generate a CPU profile.
-- [ ] Identify the largest search bottlenecks.
-- [ ] Record baseline NPS.
-- [ ] Rank optimization candidates.
-- [ ] Implement the highest-value optimization.
-- [ ] Verify correctness and performance.
-
-## Milestone 4 — Search strength
+## Milestone 3 — Search strength
 
 - [ ] Audit existing search heuristics.
 - [ ] Identify missing or incomplete techniques.
@@ -1282,17 +1392,21 @@ The next development cycle should focus on the following tasks.
 - [ ] Test futility and late move pruning.
 - [ ] Test the improving heuristic.
 
-Do not implement a technique twice if it is already present in the
-current engine.
+Do not implement a technique twice if it is already present in the current engine.
+
+## Milestone 4 — Evaluation diagnostics
+
+- [ ] Build an engine-disagreement dataset.
+- [ ] Classify search and evaluation weaknesses.
+- [ ] Expand the regression position suite.
+- [ ] Identify the highest-value evaluation improvements.
 
 ---
 
 # Long-term objective
 
-Build JokerAssassin into a stronger, faster and more reliable chess
-engine through measured, incremental development.
+Build JokerAssassin into a stronger, faster and more reliable chess engine through measured, incremental development.
 
 The objective is not to maximize the number of implemented features.
 
-The objective is to maximize verified playing strength while
-maintaining correctness, reproducibility and maintainability.
+The objective is to maximize verified playing strength while maintaining correctness, reproducibility and maintainability.
