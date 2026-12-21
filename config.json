@@ -1,15 +1,15 @@
 {
   "resign": {
-    "move_count": 4,
-    "score": 700,
+    "move_count": 1,
+    "score": 0,
     "twosided": false,
-    "enabled": true
+    "enabled": false
   },
   "draw": {
-    "move_number": 40,
-    "move_count": 8,
-    "score": 10,
-    "enabled": true
+    "move_number": 0,
+    "move_count": 1,
+    "score": 0,
+    "enabled": false
   },
   "maxmoves": {
     "move_count": 1,
@@ -32,7 +32,7 @@
     "additional_lines_rgx": [],
     "event_name": "Fastchess Tournament",
     "site": "?",
-    "file": "/Users/alexandrumihalache/.chess-engine-sprt/runs/20261221-025651/games.pgn",
+    "file": "/Users/alexandrumihalache/.chess-engine-sprt/runs/anchor-20261221-210016/games.pgn",
     "notation": 0,
     "append_file": true,
     "track_nodes": false,
@@ -51,12 +51,12 @@
     "append_file": true
   },
   "sprt": {
-    "alpha": 0.05,
-    "beta": 0.05,
+    "alpha": 0.0,
+    "beta": 0.0,
     "elo0": 0.0,
-    "elo1": 5.0,
+    "elo1": 0.0,
     "model": "normalized",
-    "enabled": true
+    "enabled": false
   },
   "config_name": "config.json",
   "output": 0,
@@ -69,8 +69,8 @@
   "wait": 0,
   "autosaveinterval": 20,
   "games": 2,
-  "rounds": 50,
-  "concurrency": 3,
+  "rounds": 10,
+  "concurrency": 1,
   "force_concurrency": false,
   "recover": false,
   "noswap": false,
@@ -100,9 +100,9 @@
       ],
       "limit": {
         "tc": {
-          "increment": 80,
+          "increment": 300,
           "fixed_time": 0,
-          "time": 8000,
+          "time": 30000,
           "moves": 0,
           "timemargin": 0
         },
@@ -112,20 +112,21 @@
       "variant": 0
     },
     {
-      "name": "base",
+      "name": "anchor",
       "dir": "",
-      "cmd": "/opt/homebrew/bin/node",
-      "args": "/Users/alexandrumihalache/.chess-engine-sprt/builds/base/dist/uci/main.js",
+      "cmd": "engines/stockfish/stockfish-macos-universal",
+      "args": "",
       "restart": false,
       "options": [
-        ["Hash", "16"],
-        ["Move Overhead", "20"]
+        ["UCI_LimitStrength", "true"],
+        ["UCI_Elo", "2000"],
+        ["Threads", "1"]
       ],
       "limit": {
         "tc": {
-          "increment": 80,
+          "increment": 300,
           "fixed_time": 0,
-          "time": 8000,
+          "time": 30000,
           "moves": 0,
           "timemargin": 0
         },
@@ -136,16 +137,16 @@
     }
   ],
   "stats": {
-    "new vs base": {
-      "wins": 25,
-      "losses": 24,
-      "draws": 51,
-      "penta_WW": 3,
-      "penta_WD": 11,
-      "penta_WL": 8,
-      "penta_DD": 15,
-      "penta_LD": 10,
-      "penta_LL": 3
+    "new vs anchor": {
+      "wins": 18,
+      "losses": 2,
+      "draws": 0,
+      "penta_WW": 8,
+      "penta_WD": 0,
+      "penta_WL": 2,
+      "penta_DD": 0,
+      "penta_LD": 0,
+      "penta_LL": 0
     }
   }
 }

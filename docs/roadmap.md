@@ -16,7 +16,8 @@ The primary objective is to gain Elo efficiently while maintaining correctness, 
 - Keep only changes supported by testing.
 - Record accepted changes and their measured results.
 - Record rejected experiments to avoid repeating unsuccessful work.
-- Periodically verify overall strength against fixed anchor engines.
+- Use fixed-depth benchmarks and SPRT as the primary tools for evaluating changes.
+- Treat anchor-engine matches as optional, rough calibration only; do not block development on unstable anchor estimates.
 
 All Elo estimates in this document are approximate and should not be treated as guaranteed gains.
 
@@ -49,20 +50,20 @@ All Elo estimates in this document are approximate and should not be treated as 
 
 ## Current development priorities
 
-| Priority | Milestone                         | Expected impact | Effort    | Status              |
-| -------- | --------------------------------- | --------------- | --------- | ------------------- |
-| 0        | Benchmark and profiling           | Foundation      | Medium    | Completed           |
-| 1        | Testing infrastructure validation | Foundation      | Medium    | Partially completed |
-| 2        | Search performance                | High            | High      | In progress         |
-| 3        | Search improvements               | Very high       | High      | Pending             |
-| 4        | Evaluation diagnostics            | Foundation      | Medium    | Pending             |
-| 5        | Evaluation improvements           | High            | High      | Pending             |
-| 6        | Search parameter tuning           | Medium          | Medium    | Pending             |
-| 7        | Evaluation parameter tuning       | Medium          | High      | Pending             |
-| 8        | Opening and time management       | Medium          | Medium    | Pending             |
-| 9        | Tablebases                        | Low–medium      | Medium    | Pending             |
-| 10       | Lazy SMP                          | High            | High      | Pending             |
-| 11       | NNUE                              | Very high       | Very high | Pending             |
+| Priority | Milestone                         | Expected impact | Effort    | Status      |
+| -------- | --------------------------------- | --------------- | --------- | ----------- |
+| 0        | Benchmark and profiling           | Foundation      | Medium    | Completed   |
+| 1        | Testing infrastructure validation | Foundation      | Medium    | Completed   |
+| 2        | Search performance                | High            | High      | In progress |
+| 3        | Search improvements               | Very high       | High      | Pending     |
+| 4        | Evaluation diagnostics            | Foundation      | Medium    | Pending     |
+| 5        | Evaluation improvements           | High            | High      | Pending     |
+| 6        | Search parameter tuning           | Medium          | Medium    | Pending     |
+| 7        | Evaluation parameter tuning       | Medium          | High      | Pending     |
+| 8        | Opening and time management       | Medium          | Medium    | Pending     |
+| 9        | Tablebases                        | Low–medium      | Medium    | Pending     |
+| 10       | Lazy SMP                          | High            | High      | Pending     |
+| 11       | NNUE                              | Very high       | Very high | Pending     |
 
 The order represents the recommended development sequence, not a strict dependency between every milestone.
 
@@ -301,9 +302,22 @@ Neither experiment should be retained solely for stylistic reasons.
 
 # 1. Testing infrastructure validation
 
-**Status: Partially implemented**
+**Status: Completed**
 
 **Objective:** Ensure that measured Elo differences are trustworthy.
+
+## Validation results
+
+- Self-play validation completed over 200 games at 8+0.08: 51 wins, 96 draws and 53 losses; estimated Elo difference -3.47 ±29.35. This is consistent with zero Elo and did not reveal a systematic self-play or colour-pairing problem.
+- Opening-pair validation confirmed that both engines receive the same opening positions and that colours are reversed between paired games.
+- The SPRT workflow completed a 100-game smoke/validation run at 8+0.08: 25 wins, 51 draws and 24 losses; estimated Elo difference +3.47 ±49.91, LOS 55.46%, score 50.5%. The result was inconclusive, as expected for a short run.
+- Test configurations and the benchmark/strength-testing workflow are documented.
+
+### Anchor-testing limitation
+
+Anchor experiments with Stockfish 19 produced unstable calibration results, including timeouts and best-move/PV consistency warnings in some limited-strength runs. A small diagnostic run with unrestricted Stockfish did not show the same PV warnings, but that does not establish a definitive cause. A 20-game limited-strength run was also too small to produce a meaningful rating interval.
+
+**Decision:** Stop spending development time on anchor calibration. Anchor results are not used as a gate for accepting changes, and no absolute Elo rating is inferred from these experiments. The project's current approximately 2600-Elo estimate is a working estimate, not an independently calibrated rating. Revisit anchor testing only if a concrete future need justifies the effort.
 
 ## 1.1. Self-play validation
 
@@ -334,7 +348,7 @@ Verify that:
 - The opening book does not interfere with search-strength tests.
 - Both engines receive equivalent resources.
 
-## 1.3. Investigate anchor-testing anomalies
+## 1.3. Document anchor-testing limitations
 
 Previous anchor tests produced:
 
@@ -342,7 +356,7 @@ Previous anchor tests produced:
 - Anchor timeout warnings.
 - Best-move/PV consistency warnings.
 
-Investigate these before treating anchor ratings as reliable estimates.
+The observed behaviour is documented above. Further anchor calibration is out of scope unless a concrete need arises. Do not use these results as reliable absolute Elo measurements.
 
 Check:
 
@@ -379,11 +393,11 @@ Hash: 16 MB or higher
 Paired openings: enabled
 ```
 
-### Anchor tests
+### Anchor tests (optional)
 
-Use fixed anchor versions, configurations and time controls.
+Use fixed anchor versions, configurations and time controls if an anchor comparison is needed.
 
-Avoid changing anchor configurations between measurements.
+Avoid changing anchor configurations between measurements. Anchor results are supplementary calibration only; they are not an acceptance criterion and should not be treated as a reliable absolute Elo rating without a sufficiently validated setup.
 
 ## 1.5. Statistical testing
 
@@ -420,7 +434,7 @@ Record:
 
 - Self-play results are statistically consistent with zero Elo.
 - No unexplained systematic timeouts.
-- Anchor-test warnings are understood or resolved.
+- Anchor-testing limitations are documented; absolute anchor calibration is optional and is not required for accepting engine changes.
 - Testing configurations are documented.
 - Results can be reproduced from recorded settings.
 
@@ -1342,7 +1356,7 @@ Also record rejected experiments to avoid repeating unsuccessful work.
 After several accepted changes:
 
 - Run a longer-time-control SPRT.
-- Repeat anchor matches.
+- Repeat anchor matches only when a concrete calibration need justifies the effort; do not treat them as a routine release gate.
 - Review benchmark performance.
 - Review tactical regression positions.
 - Review Lichess game performance.
@@ -1353,9 +1367,18 @@ After several accepted changes:
 
 # Immediate development plan
 
-The benchmark and profiling foundation is complete. The next development cycle should focus on measured performance improvements, followed by testing reliability and search-strength work.
+The benchmark and testing-validation foundations are complete. The current development cycle should focus on measured search-performance improvements, followed by search-strength work and evaluation diagnostics.
 
-## Milestone 1 — Search performance
+## Milestone 1 — Testing infrastructure validation (completed)
+
+- [x] Run self-play validation over a sufficiently large sample.
+- [x] Verify paired-opening and colour-reversal behaviour.
+- [x] Validate the SPRT workflow and record an inconclusive short-run result appropriately.
+- [x] Standardize and document testing configurations.
+- [x] Document anchor timeout and best-move/PV warning limitations.
+- [x] Make anchor calibration optional rather than a requirement for accepting engine changes.
+
+## Milestone 2 — Search performance (in progress)
 
 - [x] Establish deterministic benchmark positions.
 - [x] Implement the benchmark command.
@@ -1372,14 +1395,6 @@ The benchmark and profiling foundation is complete. The next development cycle s
 - [ ] Investigate slider attack-generation alternatives.
 - [ ] Benchmark each promising alternative.
 - [ ] Retain only repeatable improvements.
-
-## Milestone 2 — Testing reliability
-
-- [ ] Run a sufficiently long self-play validation.
-- [ ] Investigate anchor timeout warnings.
-- [ ] Investigate best-move/PV warnings.
-- [ ] Standardize testing configurations.
-- [ ] Document reliable SPRT and anchor procedures.
 
 ## Milestone 3 — Search strength
 
