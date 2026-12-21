@@ -4,11 +4,54 @@ import { START_FEN } from '../src/core/fen.js';
 import { evaluate, hasNonPawnMaterial, insufficientMaterial } from '../src/eval/eval.js';
 import { TEMPO } from '../src/eval/params.js';
 import { BLACK, WHITE } from '../src/core/types.js';
+import { PAWN_ATTACKS_LO, PAWN_ATTACKS_HI } from '../src/core/attacks.js';
+import { FILE_HI, FILE_LO } from '../src/core/bitboard.js';
 
 function boardOf(fen: string): Board {
   const board = new Board();
   board.setFen(fen);
   return board;
+}
+
+function optimizedPawnAttacks(color: number, pawnLo: number, pawnHi: number): [number, number] {
+  let epLo: number;
+  let epHi: number;
+
+  if (color === WHITE) {
+    const aLo = pawnLo & ~FILE_LO[0];
+    const aHi = pawnHi & ~FILE_HI[0];
+    const hLo = pawnLo & ~FILE_LO[7];
+    const hHi = pawnHi & ~FILE_HI[7];
+
+    epLo = (aLo << 7) | (hLo << 9);
+    epHi = (aHi << 7) | (aLo >>> 25) | (hHi << 9) | (hLo >>> 23);
+  } else {
+    const hLo = pawnLo & ~FILE_LO[7];
+    const hHi = pawnHi & ~FILE_HI[7];
+    const aLo = pawnLo & ~FILE_LO[0];
+    const aHi = pawnHi & ~FILE_HI[0];
+
+    epLo = (hLo >>> 7) | (hHi << 25) | (aLo >>> 9) | (aHi << 23);
+    epHi = (hHi >>> 7) | (aHi >>> 9);
+  }
+
+  return [epLo, epHi];
+}
+
+function referencePawnAttacks(color: number, pawnLo: number, pawnHi: number): [number, number] {
+  let epLo = 0;
+  let epHi = 0;
+
+  for (let sq = 0; sq < 64; sq++) {
+    const occupied = sq < 32 ? (pawnLo & (1 << sq)) !== 0 : (pawnHi & (1 << (sq - 32))) !== 0;
+
+    if (occupied) {
+      epLo |= PAWN_ATTACKS_LO[color * 64 + sq];
+      epHi |= PAWN_ATTACKS_HI[color * 64 + sq];
+    }
+  }
+
+  return [epLo, epHi];
 }
 
 function swapCase(s: string): string {
@@ -76,6 +119,37 @@ describe('evaluate', () => {
     const doubled = evaluate(boardOf('4k3/8/8/8/8/4P3/4P3/4K3 w - - 0 1'));
     const connected = evaluate(boardOf('4k3/8/8/8/8/3P4/4P3/4K3 w - - 0 1'));
     expect(connected).toBeGreaterThan(doubled);
+  });
+
+  it('computes pawn attack maps identically to the lookup-table reference', () => {
+    for (const color of [WHITE, BLACK]) {
+      // Every individual square, including all board edges and half boundaries.
+      for (let sq = 0; sq < 64; sq++) {
+        const pawnLo = sq < 32 ? 1 << sq : 0;
+        const pawnHi = sq >= 32 ? 1 << (sq - 32) : 0;
+
+        expect(optimizedPawnAttacks(color, pawnLo, pawnHi)).toEqual(
+          referencePawnAttacks(color, pawnLo, pawnHi),
+        );
+      }
+
+      // Deterministic combined pawn configurations.
+      let seed = 0x12345678;
+
+      const nextRandom = () => {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed;
+      };
+
+      for (let i = 0; i < 1000; i++) {
+        const pawnLo = nextRandom() | 0;
+        const pawnHi = nextRandom() | 0;
+
+        expect(optimizedPawnAttacks(color, pawnLo, pawnHi)).toEqual(
+          referencePawnAttacks(color, pawnLo, pawnHi),
+        );
+      }
+    }
   });
 });
 

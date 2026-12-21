@@ -17,8 +17,6 @@ import {
   KING_ATTACKS_LO,
   KNIGHT_ATTACKS_HI,
   KNIGHT_ATTACKS_LO,
-  PAWN_ATTACKS_HI,
-  PAWN_ATTACKS_LO,
   bishopAttacks,
   queenAttacks,
   rookAttacks,
@@ -230,22 +228,29 @@ function evalSide(board: Board, c: Color): void {
   attackWeight = 0;
 
   // Mobility area: not own pieces, not squares attacked by enemy pawns.
-  let epLo = 0;
-  let epHi = 0;
-  let lo = oppPawnLo;
-  let hi = oppPawnHi;
-  while (lo !== 0) {
-    const sq = ctz32(lo);
-    lo &= lo - 1;
-    epLo |= PAWN_ATTACKS_LO[them * 64 + sq];
-    epHi |= PAWN_ATTACKS_HI[them * 64 + sq];
+  let epLo: number;
+  let epHi: number;
+  let lo: number;
+  let hi: number;
+
+  if (them === WHITE) {
+    const aLo = oppPawnLo & ~FILE_LO[0];
+    const aHi = oppPawnHi & ~FILE_HI[0];
+    const hLo = oppPawnLo & ~FILE_LO[7];
+    const hHi = oppPawnHi & ~FILE_HI[7];
+
+    epLo = (aLo << 7) | (hLo << 9);
+    epHi = (aHi << 7) | (aLo >>> 25) | (hHi << 9) | (hLo >>> 23);
+  } else {
+    const hLo = oppPawnLo & ~FILE_LO[7];
+    const hHi = oppPawnHi & ~FILE_HI[7];
+    const aLo = oppPawnLo & ~FILE_LO[0];
+    const aHi = oppPawnHi & ~FILE_HI[0];
+
+    epLo = (hLo >>> 7) | (hHi << 25) | (aLo >>> 9) | (aHi << 23);
+    epHi = (hHi >>> 7) | (aHi >>> 9);
   }
-  while (hi !== 0) {
-    const sq = 32 + ctz32(hi);
-    hi &= hi - 1;
-    epLo |= PAWN_ATTACKS_LO[them * 64 + sq];
-    epHi |= PAWN_ATTACKS_HI[them * 64 + sq];
-  }
+
   areaLo = ~(board.colorLo[c] | epLo);
   areaHi = ~(board.colorHi[c] | epHi);
 
