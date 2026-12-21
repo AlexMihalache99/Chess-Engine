@@ -16,7 +16,7 @@ import {
   BOOK_BINARY_MAGIC,
   BOOK_BINARY_RECORD_SIZE,
   BOOK_BINARY_VERSION,
-} from '../src/book/book.js';
+} from '../../src/book/book.js';
 
 const BATCH_RECORDS = 65_536;
 const LINE_PATTERN = /^([0-9a-f]{16})\s+([a-h][1-8][a-h][1-8][qrbn]?)\s+(\d+)$/;

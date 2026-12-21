@@ -8,14 +8,14 @@
  */
 
 import { performance } from 'node:perf_hooks';
-import { Board } from '../src/core/board.js';
-import { START_FEN } from '../src/core/fen.js';
-import { makeMove, unmakeMove } from '../src/movegen/make.js';
-import { MoveList, moveToUci } from '../src/movegen/move.js';
-import { generateMoves } from '../src/movegen/movegen.js';
-import { parseMove } from '../src/movegen/notation.js';
-import { isMateScore, mateInMoves } from '../src/search/score.js';
-import { Searcher } from '../src/search/search.js';
+import { Board } from '../../src/core/board.js';
+import { START_FEN } from '../../src/core/fen.js';
+import { makeMove, unmakeMove } from '../../src/movegen/make.js';
+import { MoveList, moveToUci } from '../../src/movegen/move.js';
+import { generateMoves } from '../../src/movegen/movegen.js';
+import { parseMove } from '../../src/movegen/notation.js';
+import { isMateScore, mateInMoves } from '../../src/search/score.js';
+import { Searcher } from '../../src/search/search.js';
 
 const depth = Number(process.argv[2] ?? '10');
 const fen = process.argv[3] ?? START_FEN;

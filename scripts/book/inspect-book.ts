@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
-import { Board } from '../src/core/board.js';
-import { START_FEN } from '../src/core/fen.js';
-import { makeMove } from '../src/movegen/make.js';
-import { encodeMove, moveToUci } from '../src/movegen/move.js';
-import { parseMove } from '../src/movegen/notation.js';
-import { BOOK_BINARY_HEADER_SIZE, BOOK_BINARY_RECORD_SIZE, Book } from '../src/book/book.js';
+import { Board } from '../../src/core/board.js';
+import { START_FEN } from '../../src/core/fen.js';
+import { makeMove } from '../../src/movegen/make.js';
+import { encodeMove, moveToUci } from '../../src/movegen/move.js';
+import { parseMove } from '../../src/movegen/notation.js';
+import { BOOK_BINARY_HEADER_SIZE, BOOK_BINARY_RECORD_SIZE, Book } from '../../src/book/book.js';
 
 const args = process.argv.slice(2);
 

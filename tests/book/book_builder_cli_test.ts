@@ -23,7 +23,7 @@ afterEach(() => {
 function runBuilder(args: string[]) {
   return spawnSync(
     process.execPath,
-    ['--import', 'tsx', resolve('scripts/build-book.ts'), ...args],
+    ['--import', 'tsx', resolve('scripts/book/build-book.ts'), ...args],
     {
       cwd: process.cwd(),
       encoding: 'utf8',

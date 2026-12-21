@@ -1,11 +1,11 @@
 import { writeFileSync } from 'node:fs';
-import { Board } from '../src/core/board.js';
-import { makeMove } from '../src/movegen/make.js';
-import { moveToUci } from '../src/movegen/move.js';
-import { bookKey } from '../src/book/book.js';
-import { readGames } from '../src/book/pgn.js';
-import type { PgnGame } from '../src/book/pgn.js';
-import { parseSan } from '../src/book/san.js';
+import { Board } from '../../src/core/board.js';
+import { makeMove } from '../../src/movegen/make.js';
+import { moveToUci } from '../../src/movegen/move.js';
+import { bookKey } from '../../src/book/book.js';
+import { readGames } from '../../src/book/pgn.js';
+import type { PgnGame } from '../../src/book/pgn.js';
+import { parseSan } from '../../src/book/san.js';
 
 interface ReferenceMove {
   referenceCount: number;

@@ -31,7 +31,7 @@ afterEach(() => {
 function runConverter(input: string, output: string) {
   return spawnSync(
     process.execPath,
-    ['--import', 'tsx', resolve('scripts/convert-book.ts'), input, output],
+    ['--import', 'tsx', resolve('scripts/book/convert-book.ts'), input, output],
     {
       cwd: process.cwd(),
       encoding: 'utf8',

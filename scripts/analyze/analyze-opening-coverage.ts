@@ -1,5 +1,5 @@
 import { writeFile } from 'node:fs/promises';
-import { readGames } from '../src/book/pgn.js';
+import { readGames } from '../../src/book/pgn.js';
 
 interface Stats {
   games: number;

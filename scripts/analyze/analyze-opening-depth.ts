@@ -1,4 +1,4 @@
-import { readGames } from '../src/book/pgn.js';
+import { readGames } from '../../src/book/pgn.js';
 
 async function main() {
   const pgnPath = process.argv[2] ?? 'pgn/LiChess-openings.pgn';
