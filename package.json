@@ -19,8 +19,8 @@
     "test:watch": "vitest",
     "perft": "tsx scripts/perft.ts",
     "search": "tsx scripts/search.ts",
-    "analyze": "tsx scripts/analyze.ts",
-    "build-book": "tsx scripts/build-book.ts",
+    "analyze": "tsx scripts/analyze/analyze.ts",
+    "build-book": "tsx scripts/book/build-book.ts",
     "check": "npm run typecheck && npm run lint && npm test",
     "make-openings": "tsx scripts/make-openings.ts",
     "elo": "tsx scripts/elo.ts",
@@ -29,7 +29,8 @@
     "lichess": "node dist/lichess/main.js",
     "review": "tsx scripts/review.ts",
     "convert-book": "tsx scripts/convert-book.ts",
-    "inspect-book": "tsx scripts/inspect-book.ts"
+    "inspect-book": "tsx scripts/inspect-book.ts",
+    "bench": "tsx scripts/bench.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",
