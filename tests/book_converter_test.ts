@@ -1,4 +1,3 @@
-
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -65,7 +64,10 @@ function decodeRecords(buffer: Buffer): string[] {
   for (let i = 0; i < entryCount; i++) {
     const offset = BOOK_BINARY_HEADER_SIZE + i * BOOK_BINARY_RECORD_SIZE;
     const hi = buffer.readUInt32BE(offset).toString(16).padStart(8, '0');
-    const lo = buffer.readUInt32BE(offset + 4).toString(16).padStart(8, '0');
+    const lo = buffer
+      .readUInt32BE(offset + 4)
+      .toString(16)
+      .padStart(8, '0');
     const move = decodeMove(buffer.readUInt16BE(offset + 8));
     const weight = buffer.readUInt32BE(offset + 10);
 
@@ -85,13 +87,9 @@ describe('convert-book CLI', () => {
     board.setFen();
     const startKey = bookKey(board.hashLo, board.hashHi);
 
-    const source = [
-      '# Test opening book',
-      '',
-      `${startKey} d2d4 1`,
-      `${startKey} e2e4 3`,
-      '',
-    ].join('\n');
+    const source = ['# Test opening book', '', `${startKey} d2d4 1`, `${startKey} e2e4 3`, ''].join(
+      '\n',
+    );
 
     writeFileSync(input, source);
 
@@ -110,10 +108,7 @@ describe('convert-book CLI', () => {
     expect(binary.readUInt32BE(24)).toBe(1);
     expect(binary.length).toBe(BOOK_BINARY_HEADER_SIZE + 2 * BOOK_BINARY_RECORD_SIZE);
 
-    const expectedRecords = [
-      `${startKey} d2d4 1`,
-      `${startKey} e2e4 3`,
-    ];
+    const expectedRecords = [`${startKey} d2d4 1`, `${startKey} e2e4 3`];
 
     expect(decodeRecords(binary)).toEqual(expectedRecords);
 
@@ -129,13 +124,7 @@ describe('convert-book CLI', () => {
     const input = join(directory, 'unsorted.txt');
     const output = join(directory, 'book.bin');
 
-    writeFileSync(
-      input,
-      [
-        'a000000000000000 e2e4 1',
-        '0000000000000001 d2d4 1',
-      ].join('\n'),
-    );
+    writeFileSync(input, ['a000000000000000 e2e4 1', '0000000000000001 d2d4 1'].join('\n'));
 
     const result = runConverter(input, output);
 

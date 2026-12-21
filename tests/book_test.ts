@@ -308,6 +308,18 @@ describe('binary book', () => {
     const zeroWeight = Buffer.from(valid);
     zeroWeight.writeUInt32BE(0, BOOK_BINARY_HEADER_SIZE + 10);
     expect(() => Book.fromBinaryBuffer(zeroWeight)).toThrow(/zero weight/);
+
+    const badReservedHeader = Buffer.from(valid);
+    badReservedHeader.writeUInt32BE(1, 28);
+    expect(() => Book.fromBinaryBuffer(badReservedHeader)).toThrow(/reserved header/);
+
+    const invalidPromotion = Buffer.from(valid);
+    invalidPromotion.writeUInt16BE((1804 & 0x0fff) | (5 << 12), BOOK_BINARY_HEADER_SIZE + 8);
+    expect(() => Book.fromBinaryBuffer(invalidPromotion)).toThrow(/invalid packed move/);
+
+    const sameSquareMove = Buffer.from(valid);
+    sameSquareMove.writeUInt16BE(0, BOOK_BINARY_HEADER_SIZE + 8);
+    expect(() => Book.fromBinaryBuffer(sameSquareMove)).toThrow(/invalid packed move/);
   });
 
   it('rejects truncated and unsorted files', () => {

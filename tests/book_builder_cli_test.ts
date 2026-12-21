@@ -1,4 +1,3 @@
-
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -33,21 +32,9 @@ function runBuilder(args: string[]) {
   );
 }
 
-const practicalPgn = [
-  '[Event "Practical"]',
-  '[Result "*"]',
-  '',
-  '1. e4 e5 *',
-  '',
-].join('\n');
+const practicalPgn = ['[Event "Practical"]', '[Result "*"]', '', '1. e4 e5 *', ''].join('\n');
 
-const referencePgn = [
-  '[Event "Reference"]',
-  '[Result "*"]',
-  '',
-  '1. d4 d5 *',
-  '',
-].join('\n');
+const referencePgn = ['[Event "Reference"]', '[Result "*"]', '', '1. d4 d5 *', ''].join('\n');
 
 describe('build-book CLI', () => {
   it('builds a hybrid book with the configured source weighting', () => {
@@ -61,12 +48,18 @@ describe('build-book CLI', () => {
 
     const result = runBuilder([
       output,
-      '--max-ply', '1',
-      '--min-count', '1',
-      '--practical-weight', '80',
-      '--reference-weight', '20',
-      '--practical', practical,
-      '--reference', reference,
+      '--max-ply',
+      '1',
+      '--min-count',
+      '1',
+      '--practical-weight',
+      '80',
+      '--reference-weight',
+      '20',
+      '--practical',
+      practical,
+      '--reference',
+      reference,
     ]);
 
     expect(result.status, result.stderr).toBe(0);
@@ -84,10 +77,7 @@ describe('build-book CLI', () => {
       .split(/\r?\n/)
       .filter((line) => line !== '' && !line.startsWith('#'));
 
-    expect(lines).toEqual([
-      `${startKey} e2e4 800000`,
-      `${startKey} d2d4 200000`,
-    ]);
+    expect(lines).toEqual([`${startKey} e2e4 800000`, `${startKey} d2d4 200000`]);
   });
 
   it('rejects a build without both source files', () => {
@@ -97,10 +87,7 @@ describe('build-book CLI', () => {
 
     writeFileSync(practical, practicalPgn);
 
-    const result = runBuilder([
-      output,
-      '--practical', practical,
-    ]);
+    const result = runBuilder([output, '--practical', practical]);
 
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain('Specify both --reference and --practical');
@@ -114,11 +101,7 @@ describe('build-book CLI', () => {
     writeFileSync(practical, practicalPgn);
     writeFileSync(reference, referencePgn);
 
-    const result = runBuilder([
-      practical,
-      '--practical', practical,
-      '--reference', reference,
-    ]);
+    const result = runBuilder([practical, '--practical', practical, '--reference', reference]);
 
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain('output file must be different');

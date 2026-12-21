@@ -114,6 +114,9 @@ export class Book {
     }
 
     const positionCount = buffer.readUInt32BE(24);
+    if (buffer.readUInt32BE(28) !== 0) {
+      throw new Error('binary book: reserved header bytes must be zero');
+    }
 
     if (positionCount > Number(entryCountBig)) {
       throw new Error('binary book: position count exceeds entry count');
@@ -148,7 +151,11 @@ export class Book {
 
       const packedMove = buffer.readUInt16BE(offset + 8);
 
-      if ((packedMove & 0x8000) !== 0) {
+      const from = packedMove & 63;
+      const to = (packedMove >> 6) & 63;
+      const promotion = (packedMove >> 12) & 7;
+
+      if ((packedMove & 0x8000) !== 0 || from === to || promotion > 4) {
         throw new Error(`binary book: invalid packed move at entry ${i}`);
       }
 
