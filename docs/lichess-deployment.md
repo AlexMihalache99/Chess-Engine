@@ -77,7 +77,7 @@ Edit `~/lichess-bot/config.yml` and replace the Docker paths:
 
 - `engine.dir` -> `/full/path/to/ChessEngine/dist/uci`
 - `engine.working_dir` -> `/full/path/to/ChessEngine`
-- `BookFile` -> the full path of your `book.txt` (or set `OwnBook: false`)
+- `BookFile` -> the full path of your `book.bin` (or set `OwnBook: false`). Generate it with `npm run convert-book -- src/book/book.txt src/book/book.bin`.
 
 Run it (the token comes from the environment):
 
@@ -156,8 +156,13 @@ second signal quits at once.
 
 ```bash
 cp .env.example .env && chmod 600 .env            # paste the token
-cp book.txt deploy/lichess-bot/book.txt           # the opening book; also for the native client:
-cp book.txt deploy/native/book.txt
+
+# Generate the binary book (if you have not already generated it).
+npm run convert-book -- src/book/book.txt src/book/book.bin
+
+# Place it in the shared Docker deployment directory.
+mkdir -p data
+cp src/book/book.bin data/book.bin
 
 docker compose --profile bridge up -d --build     # Option A
 # or
@@ -205,7 +210,14 @@ then as the `chessbot` user:
 sudo usermod -aG docker chessbot            # log out and in again
 git clone <your repository url> ~/ChessEngine && cd ~/ChessEngine
 cp .env.example .env && chmod 600 .env && nano .env      # paste the token
-cp /path/to/book.txt deploy/lichess-bot/book.txt
+
+# On your LOCAL computer, transfer the binary to the VPS:
+# scp data/book.bin chessbot@<VPS_IP>:~/book.bin
+
+# Back on the VPS, as the chessbot user:
+mkdir -p data
+mv ~/book.bin data/book.bin
+
 docker compose --profile bridge up -d --build
 docker compose --profile bridge logs -f bridge
 ```
@@ -231,7 +243,10 @@ sudo -u chessbot git clone https://github.com/lichess-bot-devs/lichess-bot.git /
 cd /opt/lichess-bot && sudo -u chessbot python3 -m venv venv
 sudo -u chessbot ./venv/bin/pip install -r requirements.txt
 sudo cp /opt/chess-engine/deploy/lichess-bot/config.yml /etc/chess-bot/config.yml
-# edit /etc/chess-bot/config.yml: /opt/engine -> /opt/chess-engine, /config -> /etc/chess-bot
+# Copy the binary to /opt/chess-engine/book.bin, then set:
+# BookFile: '/opt/chess-engine/book.bin'
+# Also edit /etc/chess-bot/config.yml: /opt/engine -> /opt/chess-engine,
+# /config -> /etc/chess-bot
 
 # the token
 echo 'LICHESS_BOT_TOKEN=PASTE_HERE' | sudo tee /etc/chess-bot/env >/dev/null
@@ -305,20 +320,20 @@ docker compose --profile bridge logs --tail 100 bridge
 curl -s "https://lichess.org/api/users/status?ids=<botname>"       # {"online":true,...}
 ```
 
-| Symptom                                          | Likely cause                                                  | What to do                                                                                                     |
-| ------------------------------------------------ | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| HTTP 401, "No such token"                        | Token missing, mistyped or revoked                            | Check `.env`, make a new token                                                                                 |
-| HTTP 403 or an error about scopes                | Token lacks `bot:play`                                        | Create a token with that scope                                                                                 |
-| An error saying the endpoint is for Bot accounts | Account not upgraded                                          | Do section 3                                                                                                   |
-| Upgrade refused                                  | The account has played a game                                 | Create a new account (section 1)                                                                               |
-| Many `429` lines                                 | Too many requests, or two clients with one token              | Stop the extra client; the bot waits a minute by itself; lower `concurrency`                                   |
-| Games lost on time                               | Overhead too small, CPU shared or overloaded                  | Raise `Move Overhead` and `move_overhead`; fewer parallel games; a better CPU plan; check `top` for steal time |
-| `move ... was rejected` / illegal move           | Engine bug or the position went out of sync                   | Reproduce with `position ... moves ...` and `go`; the client plays a fallback legal move; report the move list |
-| `event stream error` now and then                | Normal network hiccup                                         | The bot reconnects with backoff and continues games                                                            |
-| Reconnect loop every few seconds                 | Network or token problem, or a firewall                       | Read the error text before the loop; test `curl` from the same machine                                         |
-| Bot online but no games                          | `modes`, `time_controls` or `max_base` exclude the challenges | Look for "declining challenge" lines (native) or the lichess-bot decline messages                              |
-| Container restarts repeatedly                    | Missing `.env`, wrong config path or token                    | `docker compose logs`; fix and `up -d` again                                                                   |
-| Many `node ... uci/main.js` processes            | An engine process was orphaned (crash without cleanup)        | Docker: `init: true` is set; systemd: the whole cgroup is killed on stop; otherwise `pkill -f uci/main.js`     |
-| Book not used                                    | Wrong `BookFile` path inside the container                    | Mount the file under `/config`, check the path; `OwnBook` must be `true`                                       |
-| High memory                                      | `Hash` times `concurrency` too large                          | Lower `Hash` (64 MB per game is plenty)                                                                        |
-| Games aborted at the start                       | `abort_time` / `abortTimeSec` too short                       | Raise it (30 s is the default)                                                                                 |
+| Symptom                                          | Likely cause                                                  | What to do                                                                                                                                                                                  |
+| ------------------------------------------------ | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| HTTP 401, "No such token"                        | Token missing, mistyped or revoked                            | Check `.env`, make a new token                                                                                                                                                              |
+| HTTP 403 or an error about scopes                | Token lacks `bot:play`                                        | Create a token with that scope                                                                                                                                                              |
+| An error saying the endpoint is for Bot accounts | Account not upgraded                                          | Do section 3                                                                                                                                                                                |
+| Upgrade refused                                  | The account has played a game                                 | Create a new account (section 1)                                                                                                                                                            |
+| Many `429` lines                                 | Too many requests, or two clients with one token              | Stop the extra client; the bot waits a minute by itself; lower `concurrency`                                                                                                                |
+| Games lost on time                               | Overhead too small, CPU shared or overloaded                  | Raise `Move Overhead` and `move_overhead`; fewer parallel games; a better CPU plan; check `top` for steal time                                                                              |
+| `move ... was rejected` / illegal move           | Engine bug or the position went out of sync                   | Reproduce with `position ... moves ...` and `go`; the client plays a fallback legal move; report the move list                                                                              |
+| `event stream error` now and then                | Normal network hiccup                                         | The bot reconnects with backoff and continues games                                                                                                                                         |
+| Reconnect loop every few seconds                 | Network or token problem, or a firewall                       | Read the error text before the loop; test `curl` from the same machine                                                                                                                      |
+| Bot online but no games                          | `modes`, `time_controls` or `max_base` exclude the challenges | Look for "declining challenge" lines (native) or the lichess-bot decline messages                                                                                                           |
+| Container restarts repeatedly                    | Missing `.env`, wrong config path or token                    | `docker compose logs`; fix and `up -d` again                                                                                                                                                |
+| Many `node ... uci/main.js` processes            | An engine process was orphaned (crash without cleanup)        | Docker: `init: true` is set; systemd: the whole cgroup is killed on stop; otherwise `pkill -f uci/main.js`                                                                                  |
+| Book not used                                    | Wrong `BookFile` path or missing binary                       | Docker: ensure `data/book.bin` exists on the host and is mounted at `/book`; `BookFile` must be `/book/book.bin`. Bare metal: use the absolute path to `book.bin`. `OwnBook` must be `true` |
+| High memory                                      | `Hash` times `concurrency` too large                          | Lower `Hash` (64 MB per game is plenty)                                                                                                                                                     |
+| Games aborted at the start                       | `abort_time` / `abortTimeSec` too short                       | Raise it (30 s is the default)                                                                                                                                                              |

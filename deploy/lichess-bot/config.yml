@@ -1,7 +1,7 @@
 # lichess-bot configuration for this engine (Option A).
 # The paths below are the ones used inside the Docker image. For a bare-metal install, change
 #   /opt/engine  -> the folder of this repository (it must contain dist/ after `npm run build`)
-#   /config      -> the folder that holds this file and book.txt
+#   /config      -> the folder that holds this file
 # The token is NOT stored here: set the LICHESS_BOT_TOKEN environment variable instead.
 
 token: 'set-with-LICHESS_BOT_TOKEN' # overridden by $LICHESS_BOT_TOKEN
@@ -33,7 +33,7 @@ engine:
     Hash: 128
     Threads: 1
     OwnBook: true
-    BookFile: '/config/book.txt'
+    BookFile: '/book/book.bin'
     Opening Move Time: 8000
     Opening Variety: 10
     Variety Moves: 10

@@ -5,7 +5,7 @@
       "Hash": 64,
       "Move Overhead": 200,
       "OwnBook": true,
-      "BookFile": "/config/book.txt",
+      "BookFile": "/book/book.bin",
       "Opening Move Time": 8000,
       "Opening Variety": 10,
       "Variety Moves": 10

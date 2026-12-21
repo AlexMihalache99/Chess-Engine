@@ -9,7 +9,8 @@ LiChess_token.txt
 deploy/.env
 deploy/.env.example/LiChess_token.txt
 
-# Generated opening book
+# Generated opening book and local deployment data
+data/
 src/book/book.bin
 src/book/book.txt
 

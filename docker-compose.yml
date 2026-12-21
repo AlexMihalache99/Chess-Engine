@@ -29,6 +29,7 @@ services:
       target: bridge
     volumes:
       - ./deploy/lichess-bot:/config:ro
+      - ./data:/book:ro
       - bot-data:/data
 
   native:
@@ -41,7 +42,7 @@ services:
       target: native
     volumes:
       - ./deploy/native:/config:ro
-      - ./book.txt:/config/book.txt:ro
+      - ./data:/book:ro
 
 volumes:
   bot-data:
