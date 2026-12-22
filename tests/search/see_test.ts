@@ -20,6 +20,10 @@ describe('see', () => {
     expect(seeOf('1k1r4/1pp4p/p7/4p3/8/P5P1/1PP4P/2K1R3 w - - 0 1', 'e1e5')).toBe(100);
   });
 
+  it('does not count an illegal king recapture onto a defended square', () => {
+    expect(seeOf('4k3/3p4/4P3/8/3R4/8/8/4K3 w - - 0 1', 'd4d7')).toBe(100);
+  });
+
   it('pawn takes a pawn that is defended only by the queen: even trade', () => {
     expect(seeOf('rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', 'e4d5')).toBe(0);
   });
