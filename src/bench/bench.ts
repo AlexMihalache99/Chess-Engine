@@ -32,6 +32,7 @@ export interface BenchSummary {
 export interface BenchOptions {
   depth?: number;
   hashMb?: number;
+  lateMovePruning?: boolean;
   onPosition?: (result: BenchResult, index: number, total: number) => void;
 }
 
@@ -70,6 +71,7 @@ export function runBench(options: BenchOptions = {}): BenchSummary {
   setEvalNoise(0, 0);
 
   const searcher = new Searcher(hashMb);
+  searcher.options.lateMovePruning = options.lateMovePruning ?? false;
   const board = new Board();
   const results: BenchResult[] = [];
 

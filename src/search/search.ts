@@ -69,6 +69,8 @@ export interface SearchLimits {
 export interface SearchOptions {
   /** Late move reductions. */
   lmr: boolean;
+  /** Late move pruning at shallow non-PV nodes. */
+  lateMovePruning: boolean;
   /** Null-move pruning. */
   nullMove: boolean;
   /** Reverse futility pruning. */
@@ -143,7 +145,12 @@ export class Searcher {
   /** Set element 0 to non-zero (from any thread) to stop the search. The caller resets it. */
   readonly stopFlag: Int32Array;
   /** Feature switches; change them between searches, not during one. */
-  readonly options: SearchOptions = { lmr: true, nullMove: true, reverseFutility: true };
+  readonly options: SearchOptions = {
+    lmr: true,
+    lateMovePruning: true,
+    nullMove: true,
+    reverseFutility: true,
+  };
   /** Called after every completed iteration. */
   onInfo: ((info: SearchInfo) => void) | null = null;
 
@@ -413,8 +420,28 @@ export class Searcher {
       const move = pickNext(list, i);
       const quiet = !isCapture(move) && !isPromotion(move);
       makeMove(board, move);
-      moveCount++;
       const givesCheck = board.inCheck();
+
+      // Late move pruning: skip sufficiently late quiet moves at shallow
+      // non-PV nodes. Checking moves and mate windows are always searched.
+      if (
+        this.options.lateMovePruning &&
+        !isPv &&
+        !inCheck &&
+        depth <= 3 &&
+        alpha > -MATE_BOUND &&
+        beta < MATE_BOUND &&
+        quiet &&
+        !givesCheck
+      ) {
+        const threshold = depth === 1 ? 8 : depth === 2 ? 12 : 16;
+        if (moveCount >= threshold) {
+          unmakeMove(board);
+          continue;
+        }
+      }
+
+      moveCount++;
       const newDepth = depth - 1;
 
       let score: number;
