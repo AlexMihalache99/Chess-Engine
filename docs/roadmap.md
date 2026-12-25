@@ -18,6 +18,9 @@ The primary objective is to gain Elo efficiently while maintaining correctness, 
 - Record rejected experiments to avoid repeating unsuccessful work.
 - Use fixed-depth benchmarks and SPRT as the primary tools for evaluating changes.
 - Treat anchor-engine matches as optional, rough calibration only; do not block development on unstable anchor estimates.
+- Separate search-strength improvements from behaviour-preserving performance optimizations.
+- Do not change benchmark regression expectations merely to make a new search implementation pass.
+- Prefer repeated, controlled tests over conclusions drawn from one short match.
 
 All Elo estimates in this document are approximate and should not be treated as guaranteed gains.
 
@@ -48,23 +51,28 @@ All Elo estimates in this document are approximate and should not be treated as 
 - [x] Initial CPU bottleneck analysis.
 - [x] Performance optimization experiment and validation workflow.
 - [x] First accepted search-performance optimization: bitwise enemy-pawn attack map.
+- [x] Initial search-heuristic audit.
+- [x] Late Move Pruning (LMP) threshold optimization accepted.
+- [x] SEE regression test for illegal king recaptures.
+- [x] Evaluation of several search heuristics and TT replacement policies.
+- [x] Documentation of rejected search experiments and their measured results.
 
 ## Current development priorities
 
-| Priority | Milestone                         | Expected impact | Effort    | Status                                             |
-| -------- | --------------------------------- | --------------- | --------- | -------------------------------------------------- |
-| 0        | Benchmark and profiling           | Foundation      | Medium    | Completed                                          |
-| 1        | Testing infrastructure validation | Foundation      | Medium    | Completed                                          |
-| 2        | Search performance                | High            | High      | In progress — initial optimization cycle completed |
-| 3        | Search improvements               | Very high       | High      | Next                                               |
-| 4        | Evaluation diagnostics            | Foundation      | Medium    | Pending                                            |
-| 5        | Evaluation improvements           | High            | High      | Pending                                            |
-| 6        | Search parameter tuning           | Medium          | Medium    | Pending                                            |
-| 7        | Evaluation parameter tuning       | Medium          | High      | Pending                                            |
-| 8        | Opening and time management       | Medium          | Medium    | Pending                                            |
-| 9        | Tablebases                        | Low–medium      | Medium    | Pending                                            |
-| 10       | Lazy SMP                          | High            | High      | Pending                                            |
-| 11       | NNUE                              | Very high       | Very high | Pending                                            |
+| Priority | Milestone | Expected impact | Effort | Status |
+|---:|---|---|---|---|
+| 0 | Benchmark and profiling | Foundation | Medium | Completed |
+| 1 | Testing infrastructure validation | Foundation | Medium | Completed |
+| 2 | Search performance | High | High | Initial optimization cycle completed |
+| 3 | Search improvements | Very high | High | In progress |
+| 4 | Evaluation diagnostics | Foundation | Medium | Pending |
+| 5 | Evaluation improvements | High | High | Pending |
+| 6 | Search parameter tuning | Medium | Medium | Pending |
+| 7 | Evaluation parameter tuning | Medium | High | Pending |
+| 8 | Opening and time management | Medium | Medium | Pending |
+| 9 | Tablebases | Low–medium | Medium | Pending |
+| 10 | Lazy SMP | High | High | Pending |
+| 11 | NNUE | Very high | Very high | Pending |
 
 The order represents the recommended development sequence, not a strict dependency between every milestone.
 
@@ -153,16 +161,18 @@ Configuration:
 - Opening book: disabled.
 - Fixed-depth search.
 
-The current known-good baseline includes the accepted enemy-pawn attack-map optimization.
+The current known-good baseline includes the accepted enemy-pawn attack-map optimization and the accepted LMP threshold change.
 
-| Metric              |      Depth 6 |     Depth 10 |
-| ------------------- | -----------: | -----------: |
-| Positions           |           32 |           32 |
-| Nodes               |      305,652 |    2,947,521 |
-| Current median time |       279 ms |     2,349 ms |
-| Approximate NPS     | 1.10 million | 1.25 million |
+| Metric | Depth 6 | Depth 10 |
+|---|---:|---:|
+| Positions | 32 | 32 |
+| Nodes | 305,652 | 2,947,521 |
+| Approximate time | 279 ms | 2,349 ms |
+| Approximate NPS | 1.10 million | 1.25 million |
 
-The timing figures are machine- and load-dependent. Use repeated runs and compare medians.
+Timing figures are machine- and load-dependent. Use repeated runs and compare medians.
+
+**Important:** The depth-10 baseline above is the recorded reference from the original benchmark configuration. Search-strength changes can alter node counts and signatures. Before comparing a new experiment, confirm that its baseline commit and benchmark configuration match the recorded reference.
 
 ### Benchmark signatures
 
@@ -178,7 +188,7 @@ Depth 10:
 b4f2a473a99096a460119480e483545239c00ad9c931730f77ce9d07fe498f91
 ```
 
-These signatures are the current known-good baseline.
+These are the recorded known-good signatures for the benchmark configuration associated with those results. If an accepted search-strength change changes the signature, record the new baseline separately rather than silently replacing the old reference.
 
 ## 0.3. Integrate benchmark verification into tests
 
@@ -222,18 +232,18 @@ The first substantial profile contained approximately 1,990 CPU ticks.
 
 The largest sampled JavaScript functions were:
 
-| Function           | CPU samples |
-| ------------------ | ----------: |
-| `evalSide`         |       19.0% |
-| `evalPiece`        |       13.5% |
-| `addPositiveRay`   |       11.1% |
-| `rookAttacks`      |        7.2% |
-| `bishopAttacks`    |        6.5% |
-| `isSquareAttacked` |        5.0% |
-| `negamax`          |        5.0% |
-| `queenAttacks`     |        3.8% |
-| `genPawn`          |        3.3% |
-| `makeMove`         |        2.9% |
+| Function | CPU samples |
+|---|---:|
+| `evalSide` | 19.0% |
+| `evalPiece` | 13.5% |
+| `addPositiveRay` | 11.1% |
+| `rookAttacks` | 7.2% |
+| `bishopAttacks` | 6.5% |
+| `isSquareAttacked` | 5.0% |
+| `negamax` | 5.0% |
+| `queenAttacks` | 3.8% |
+| `genPawn` | 3.3% |
+| `makeMove` | 2.9% |
 
 Other sampled functions included:
 
@@ -253,21 +263,21 @@ These percentages represent sampled CPU attribution, not exclusive execution-tim
 
 A later profile contained approximately 1,890 ticks:
 
-| Function                    |           CPU samples |
-| --------------------------- | --------------------: |
-| `evalSide`                  |                 18.7% |
-| `evalPiece`                 |                 14.3% |
-| `addPositiveRay`            |                 11.4% |
-| `rookAttacks`               |                  8.0% |
-| `bishopAttacks`             |                  5.8% |
-| `negamax`                   |                  5.3% |
-| `isSquareAttacked`          |                  4.6% |
-| `queenAttacks`              |                  3.2% |
-| `genPawn`                   |                  3.1% |
-| `makeMove`                  |                  2.5% |
-| `qsearch`                   |                  2.4% |
-| `unmakeMove`                |                  2.3% |
-| `addNegativeRay`            |                  1.5% |
+| Function | CPU samples |
+|---|---:|
+| `evalSide` | 18.7% |
+| `evalPiece` | 14.3% |
+| `addPositiveRay` | 11.4% |
+| `rookAttacks` | 8.0% |
+| `bishopAttacks` | 5.8% |
+| `negamax` | 5.3% |
+| `isSquareAttacked` | 4.6% |
+| `queenAttacks` | 3.2% |
+| `genPawn` | 3.1% |
+| `makeMove` | 2.5% |
+| `qsearch` | 2.4% |
+| `unmakeMove` | 2.3% |
+| `addNegativeRay` | 1.5% |
 | `popcount` and `popcount32` | Less than 1% combined |
 
 These profiles identify where CPU samples were observed. They do not prove that a proposed replacement will be faster.
@@ -294,10 +304,10 @@ Replaced the opponent-pawn iteration and attack-table lookups in `evalSide()` wi
 
 Results:
 
-| Benchmark |   Before |    After | Improvement |
-| --------- | -------: | -------: | ----------: |
-| Depth 6   |   293 ms |   279 ms |        4.8% |
-| Depth 10  | 2,442 ms | 2,367 ms |        3.1% |
+| Benchmark | Before | After | Improvement |
+|---|---:|---:|---:|
+| Depth 6 | 293 ms | 279 ms | 4.8% |
+| Depth 10 | 2,442 ms | 2,367 ms | 3.1% |
 
 Correctness validation:
 
@@ -305,8 +315,6 @@ Correctness validation:
 - 1,000 deterministic random combined configurations per colour.
 - Typecheck, lint and full test suite passed.
 - Identical node counts and benchmark signatures before and after the optimization.
-
-The optimization was committed.
 
 Decision: **Accepted.** Keep the bitwise implementation.
 
@@ -345,14 +353,14 @@ Correctness:
 
 Microbenchmark results:
 
-| Piece  | Ray implementation | Lookup implementation |  Difference |
-| ------ | -----------------: | --------------------: | ----------: |
-| Rook   |             5.8 ms |               13.1 ms | 125% slower |
-| Bishop |             5.3 ms |                8.0 ms |  53% slower |
+| Piece | Ray implementation | Lookup implementation | Difference |
+|---|---:|---:|---:|
+| Rook | 5.8 ms | 13.1 ms | 125% slower |
+| Bishop | 5.3 ms | 8.0 ms | 53% slower |
 
 The lookup approach was slower because software occupancy extraction cost more than the existing ray lookups and bitscans in this JavaScript implementation.
 
-Decision: **Rejected.** Retain the existing ray-based implementation. Do not introduce the tested lookup-table approach without a materially different extraction method and new benchmark evidence.
+Decision: **Rejected.** Retain the existing ray-based implementation.
 
 ### Evaluation optimization investigation — Paused
 
@@ -362,7 +370,7 @@ Decision: Stop pursuing evaluation micro-optimizations during the current develo
 
 ### Overall conclusion
 
-The bitwise enemy-pawn attack-map optimization is the only accepted performance improvement from these experiments.
+The bitwise enemy-pawn attack-map optimization is the accepted performance improvement from these experiments.
 
 The original ray-based slider implementation remains preferable to the tested lookup-table alternative.
 
@@ -377,7 +385,7 @@ Do not repeat rejected experiments without a materially different implementation
 - [x] CPU profiles identify the largest performance bottlenecks.
 - [x] Baseline NPS and execution time are documented.
 - [x] At least one optimization has been accepted and correctness-validated.
-- [x] Rejected experiments and their measured results are documented.
+- [x] Rejected performance experiments and their measured results are documented.
 
 ---
 
@@ -398,7 +406,7 @@ Do not repeat rejected experiments without a materially different implementation
 
 Anchor experiments with Stockfish 19 produced unstable calibration results, including timeouts and best-move/PV consistency warnings in some limited-strength runs. A small diagnostic run with unrestricted Stockfish did not show the same PV warnings, but that does not establish a definitive cause. A 20-game limited-strength run was also too small to produce a meaningful rating interval.
 
-**Decision:** Stop spending development time on anchor calibration. Anchor results are not used as a gate for accepting changes, and no absolute Elo rating is inferred from these experiments. The project's current approximately 2600-Elo estimate is a working estimate, not an independently calibrated rating. Revisit anchor testing only if a concrete future need justifies the effort.
+**Decision:** Stop spending development time on anchor calibration. Anchor results are not used as a gate for accepting changes, and no absolute Elo rating is inferred from these experiments. The project's current approximately 2600-Elo estimate is a working estimate, not an independently calibrated rating.
 
 ## 1.1. Self-play validation
 
@@ -486,12 +494,12 @@ Use SPRT for strength changes.
 
 Typical hypotheses:
 
-| Change type                       | Initial SPRT bounds         |
-| --------------------------------- | --------------------------- |
-| Small search improvement          | [0, 5]                      |
-| Evaluation improvement            | [0, 5]                      |
-| Parameter tuning                  | [0, 3]                      |
-| Time management                   | [0, 3]                      |
+| Change type | Initial SPRT bounds |
+|---|---|
+| Small search improvement | [0, 5] |
+| Evaluation improvement | [0, 5] |
+| Parameter tuning | [0, 3] |
+| Time management | [0, 3] |
 | Behaviour-preserving optimization | Fixed-depth benchmark first |
 
 Bounds should be selected before testing.
@@ -523,7 +531,7 @@ Record:
 
 # 2. Search performance
 
-**Status: In progress — initial optimization cycle completed; further work deferred while moving to search-strength improvements.**
+**Status: Initial optimization cycle completed; further work deferred while search-strength improvements are investigated.**
 
 **Objective:** Increase nodes searched per second without changing search behaviour.
 
@@ -596,7 +604,38 @@ Investigate:
 - Cache locality.
 - Entry size.
 
-Do not assume that native-engine cache optimizations transfer directly to JavaScript.
+The following replacement experiments have already been tested and should not be repeated without a materially different policy.
+
+### Rejected: Same-position depth-preferred replacement for all bounds
+
+Tested a replacement policy that preferred deeper entries for the same position, without distinguishing bound types.
+
+Result:
+
+- 800 games.
+- Estimated Elo: +5.65 ±16.49.
+- LOS: 74.91%.
+- LLR: +0.19.
+
+The result did not establish a reliable improvement.
+
+Decision: **Rejected.**
+
+### Rejected: Bound-aware collision replacement
+
+Tested a replacement policy that considered bound type when handling TT collisions.
+
+Result:
+
+- 800 games.
+- Wins: 220.
+- Draws: 361.
+- Losses: 219.
+- Estimated Elo: +0.43 ±15.82.
+- LOS: 52.15%.
+- LLR: -0.06.
+
+Decision: **Rejected.** Retain the existing replacement policy.
 
 ## 2.6. Sliding-piece attacks
 
@@ -636,8 +675,6 @@ The following areas are no longer active immediate targets:
 - The tested occupancy-indexed slider-table approach.
 - The tested ray-function restructuring.
 
-The next development cycle should prioritize search architecture and playing strength rather than continuing low-level evaluation or slider-generation experiments.
-
 Search-performance work may resume when profiling identifies a new, concrete bottleneck or when a proposed change offers a measurable opportunity.
 
 Milestone 2 does not require every listed optimization to be implemented. It requires a disciplined measurement process and retention of demonstrably beneficial changes.
@@ -654,60 +691,302 @@ Milestone 2 does not require every listed optimization to be implemented. It req
 
 # 3. Search improvements
 
-**Status: Next milestone**
+**Status: In progress**
 
 **Objective:** Improve search selectivity, move ordering and tactical accuracy.
 
 This is expected to be one of the largest sources of Elo improvement for the current classical engine.
 
-Implement and test each technique independently. First inspect the current search implementation and identify which techniques are already present; do not duplicate existing functionality.
+The engine already includes:
 
-## 3.1. Transposition table in quiescence search
+- Iterative deepening.
+- Aspiration windows.
+- Principal Variation Search.
+- Quiescence search.
+- Transposition table.
+- Killer moves.
+- History heuristic.
+- Static exchange evaluation.
+- Reverse futility pruning.
+- Null-move pruning.
+- Late Move Reductions.
+- Late Move Pruning.
+- Internal iterative reduction.
+- Check extensions.
+- Repetition and fifty-move draw detection.
+- Insufficient-material detection.
 
-Investigate storing and retrieving quiescence-search results.
+Do not implement an existing technique a second time. Focus on improving existing implementations or adding genuinely missing mechanisms.
 
-Consider:
+## 3.1. Late Move Pruning — Accepted
 
-- Bound types.
-- Mate-score normalization.
-- Depth handling.
-- Replacement policy.
-- Correctness of stand-pat scores.
+**Status: Implemented and retained.**
 
-## 3.2. Continuation history
+The shallow-depth LMP thresholds were changed from:
 
-Introduce move-ordering information based on previously played moves.
+```text
+Depth 1: 8
+Depth 2: 12
+Depth 3: 16
+```
 
-Start with:
+to:
 
-- One-ply continuation history.
-- Two-ply continuation history.
+```text
+Depth 1: 6
+Depth 2: 10
+Depth 3: 14
+```
 
-Measure its effect independently.
+The change prunes late quiet moves more aggressively at shallow depths.
 
-## 3.3. Counter-move heuristic
+### Strength testing
+
+Four tests were conducted against the previous baseline at 8+0.08, one thread, 16 MB hash, using `random8.epd`.
+
+| Games | Wins | Draws | Losses | Score | Elo ± |
+|---:|---:|---:|---:|---:|---:|
+| 800 | 275 | 322 | 203 | 54.50% | +31.35 ±17.07 |
+| 800 | 262 | 344 | 194 | 54.25% | +29.60 ±16.60 |
+| 400 | 114 | 173 | 113 | 50.12% | +0.87 ±24.17 |
+| 400 | 127 | 167 | 106 | 52.62% | +18.26 ±24.83 |
+| **2,400** | **778** | **1,006** | **616** | **53.38%** | **Approximately +23.5** |
+
+The combined result is positive, although the individual tests vary in strength. The first two 800-game tests provide the strongest evidence; the smaller follow-ups are less conclusive.
+
+Decision: **Accepted and committed.** Keep thresholds 6/10/14. Do not repeat this exact threshold experiment.
+
+## 3.2. Quiescence-search transposition table
+
+**Status: Tested; rejected.**
+
+Investigated adding TT storage and retrieval to quiescence search.
+
+The experiment did not provide sufficient evidence of a net strength improvement to justify retaining the implementation.
+
+Decision: **Rejected.** Do not repeat the same qsearch-TT implementation without a materially different design or new evidence.
+
+## 3.3. Continuation history
+
+**Status: Tested; rejected.**
+
+Investigated continuation-history information for move ordering, including one-ply and two-ply context.
+
+The combined strength result was approximately +12 Elo over 1,600 games, but the implementation introduced roughly 20% benchmark overhead at depth 6.
+
+The performance cost was too large relative to the uncertain strength gain.
+
+Decision: **Rejected.** Do not reintroduce the tested continuation-history implementation without a substantially cheaper design and new strength evidence.
+
+## 3.4. History-based LMR
+
+**Status: Tested; rejected.**
+
+Investigated adjusting late-move reductions using move-history information.
+
+Two 800-game tests were performed:
+
+| Games | Estimated Elo ± | LOS | Notes |
+|---:|---:|---:|---|
+| 800 | +10.86 ±17.46 | 88.89% | Timeouts were imbalanced: candidate 18, baseline 8 |
+| 800 | +2.61 ±16.82 | 61.94% | No timeout imbalance |
+
+The initial positive result was not reliably reproduced. The follow-up result was inconclusive and did not establish a useful gain.
+
+Decision: **Rejected.** Do not repeat the same history-based LMR adjustment.
+
+## 3.5. Reverse futility pruning margin
+
+**Status: Tested; rejected.**
+
+Tested reducing the reverse-futility-pruning margin from 120 to 100.
+
+Combined result over 1,600 games:
+
+- Estimated Elo: +5.43 ±12.05.
+- LLR: +0.34.
+
+The result did not provide sufficient evidence of a reliable improvement.
+
+Decision: **Rejected.** Retain `RFP_MARGIN = 120`. Do not repeat the 120-to-100 experiment.
+
+## 3.6. LMR reduction denominator
+
+**Status: Tested; rejected.**
+
+The LMR table uses the formula:
+
+```ts
+Math.floor(0.75 + (Math.log(depth) * Math.log(moveCount)) / 2.25)
+```
+
+Tested changing the denominator from 2.25 to 2.0.
+
+Strength test:
+
+- 800 games.
+- Estimated Elo: +0.87 ±17.83.
+- nElo: +1.17 ±24.08.
+- LOS: 53.81%.
+- Draw ratio: 35.50%.
+
+Benchmark:
+
+- Approximately 12.4% fewer nodes.
+- Approximately 7.3% lower elapsed time.
+- No demonstrated playing-strength improvement.
+
+Decision: **Rejected.** Restore denominator 2.25. A search that visits fewer nodes is not automatically stronger.
+
+## 3.7. Adaptive null-move reduction
+
+**Status: Tested; rejected.**
+
+The original null-move reduction is:
+
+```ts
+const r = 3 + (depth >> 2);
+```
+
+Tested increasing the reduction by one ply when the static evaluation exceeded beta by more than 200 centipawns:
+
+```ts
+const evalMargin = staticEval - beta;
+const r = 3 + (depth >> 2) + (evalMargin > 200 ? 1 : 0);
+```
+
+Correctness checks:
+
+- 369 tests passed.
+- 8 tests skipped.
+- Typecheck passed.
+
+Strength test:
+
+- 800 games.
+- Wins: 218.
+- Draws: 320.
+- Losses: 262.
+- Score: 47.25%.
+- Estimated Elo: -19.13 ±17.33.
+- nElo: -26.65 ±24.08.
+- LOS: 1.50%.
+- LLR: -0.96.
+
+Decision: **Rejected.** Restore the original null-move reduction. The adaptive version produced a clear strength regression.
+
+## 3.8. Null-move pruning contribution
+
+**Status: Performance contribution confirmed; retain existing implementation.**
+
+A benchmark experiment temporarily disabled null-move pruning.
+
+Depth-10, 32-position benchmark:
+
+| Configuration | Nodes | Time |
+|---|---:|---:|
+| Null move enabled | 2,947,521 | 2,303 ms |
+| Null move disabled | 3,795,179 | 2,990 ms |
+
+Null-move pruning reduced node count by approximately 22.4% and elapsed time by approximately 23%.
+
+Decision: **Retain null-move pruning.** The experiment supports its substantial search-efficiency contribution. It does not independently prove a playing-strength gain.
+
+The experiment's temporary benchmark instrumentation was restored and removed.
+
+## 3.9. Transposition-table replacement policies
+
+**Status: Tested; rejected.**
+
+See Section 2.5 for the two evaluated replacement policies:
+
+- Same-position depth-preferred replacement for all bounds.
+- Bound-aware collision replacement.
+
+Neither produced sufficient evidence of a reliable strength improvement.
+
+Decision: **Retain the existing TT replacement policy.**
+
+## 3.10. SEE king-recapture regression test
+
+**Status: Accepted.**
+
+Added a regression test for an SEE edge case where a king recapture must not be treated as legal when the king would remain exposed to attack.
+
+Test position:
+
+```text
+4k3/3p4/4P3/8/3R4/8/8/4K3 w - - 0 1
+```
+
+Test move:
+
+```text
+d4d7
+```
+
+Expected SEE:
+
+```text
++100
+```
+
+The test confirms that the illegal king recapture is excluded from the exchange sequence.
+
+Decision: **Accepted.** Keep the regression test.
+
+This is a correctness improvement, not a separately measured Elo gain.
+
+## 3.11. Improving-position LMR adjustment
+
+**Status: Tested; rejected on performance grounds. No SPRT conducted.**
+
+Proposed comparing the current static evaluation with the evaluation two plies earlier, because both positions have the same side to move.
+
+The experiment:
+
+- Added a per-ply static evaluation stack.
+- Compared `staticEval` with the value at `ply - 2`.
+- Reduced the LMR reduction by one ply when the current position was improving.
+
+The benchmark regression test detected the intentional search-behaviour change.
+
+Depth-10 benchmark:
+
+| Metric | Baseline | Improving-position LMR |
+|---|---:|---:|
+| Nodes | 2,947,521 | 3,738,969 |
+| Time | 2,303 ms | 2,995 ms |
+| NPS | 1,279,851 | 1,248,587 |
+| Signature | `b4f2a473...` | `a705abd9...` |
+
+The experiment increased node count by approximately 26.8% and elapsed time by approximately 30.1%.
+
+Depth-6 benchmark test also changed:
+
+- Baseline: 305,652 nodes.
+- Experiment: 348,119 nodes.
+- Increase: approximately 13.9%.
+
+No SPRT was conducted because the performance cost was already substantial and there was no evidence to justify it.
+
+Decision: **Rejected.** Restore the original search implementation. Retain the benchmark regression expectations. Do not update the expected benchmark signature to accommodate this experiment.
+
+## 3.12. Other search techniques to investigate
+
+The following remain potential future experiments. First inspect the current search implementation and identify whether the technique is already present.
+
+### Counter-move heuristic
 
 Prioritize moves that have historically been effective responses to the opponent's previous move.
 
-## 3.4. Capture history
+### Capture history
 
 Improve capture ordering using historical capture effectiveness.
 
 Compare against the existing capture-ordering mechanism.
 
-## 3.5. History-based late move reductions
-
-Adjust LMR based on:
-
-- Move history.
-- Move ordering.
-- Search depth.
-- Move number.
-- Tactical characteristics.
-
-Test each additional condition separately.
-
-## 3.6. Futility pruning
+### Futility pruning
 
 Introduce or improve shallow-depth futility pruning.
 
@@ -715,13 +994,7 @@ Use conservative initial margins.
 
 Avoid pruning critical tactical moves.
 
-## 3.7. Late move pruning
-
-Prune sufficiently late quiet moves at shallow depths.
-
-Validate carefully against tactical and defensive positions.
-
-## 3.8. SEE-based pruning
+### SEE-based pruning
 
 Investigate static exchange evaluation for:
 
@@ -729,18 +1002,9 @@ Investigate static exchange evaluation for:
 - Quiet moves that lose material.
 - Quiescence-search captures.
 
-## 3.9. Improving heuristic
+The engine already uses SEE in move ordering and qsearch pruning. Focus on missing or demonstrably improvable applications.
 
-Track whether the current static evaluation is better than the evaluation two plies earlier.
-
-Use this information to adjust:
-
-- Pruning margins.
-- Late move reductions.
-- Futility pruning.
-- Move-count thresholds.
-
-## 3.10. Singular extensions
+### Singular extensions
 
 Investigate extending a strong TT move when alternative moves appear significantly worse.
 
@@ -751,15 +1015,15 @@ Requires careful handling of:
 - Search depth.
 - Extension limits.
 
-## 3.11. Multi-cut pruning
+### Multi-cut pruning
 
 Investigate pruning when several moves independently demonstrate a strong cutoff.
 
-## 3.12. ProbCut
+### ProbCut
 
 Investigate reduced-depth searches to identify positions likely to exceed the beta bound.
 
-## 3.13. Verified null-move pruning
+### Verified null-move pruning
 
 Improve null-move pruning at greater depths where appropriate.
 
@@ -769,6 +1033,8 @@ Investigate:
 - Verification search.
 - Dynamic reduction.
 - Material restrictions.
+
+Do not repeat the rejected adaptive-reduction experiment. A verification-search implementation would be a distinct experiment and should be justified by targeted zugzwang tests and strength evidence.
 
 ## Testing procedure
 
@@ -1361,6 +1627,8 @@ Record:
 
 For behaviour-preserving performance work, use the fixed-depth benchmark.
 
+For search-strength changes, record the baseline engine build, search configuration and opening suite.
+
 ## 3. Implement the change
 
 Keep the implementation focused on one experiment.
@@ -1377,6 +1645,8 @@ npm test
 
 Run relevant perft and regression tests.
 
+A benchmark-signature failure after a deliberate search change is expected, but it must be inspected. Do not automatically update the expected signature. First establish whether the changed behaviour is intentional and whether the candidate is worth further testing.
+
 ## 5. Run the benchmark
 
 Compare:
@@ -1390,6 +1660,8 @@ Investigate unexpected differences.
 
 Use multiple runs and compare median execution times.
 
+For search-strength changes, benchmark performance is diagnostic. A candidate may legitimately change nodes and signatures, but substantial slowdowns need to be justified by strength evidence.
+
 ## 6. Run strength testing
 
 ```bash
@@ -1399,6 +1671,8 @@ npm run sprt -- <baseline> <candidate>
 Use predefined test bounds and configurations.
 
 Do not stop a test early merely because the current Elo estimate looks favourable.
+
+Prefer one thread, controlled CPU load and consistent move-overhead settings for comparisons.
 
 ## 7. Evaluate the result
 
@@ -1410,7 +1684,7 @@ Do not stop a test early merely because the current Elo estimate looks favourabl
 
 ### Rejected
 
-- SPRT supports the null hypothesis.
+- SPRT supports the null hypothesis or shows a regression.
 - Correctness regression.
 - Unacceptable performance regression.
 - No repeatable performance benefit for a behaviour-preserving optimization.
@@ -1442,8 +1716,9 @@ Maintain a changelog of accepted strength improvements.
 Recommended format:
 
 | Date | Change | Games | Elo | Bounds | Result |
-| ---- | ------ | ----: | --: | ------ | ------ |
-| —    | —      |     — |   — | —      | —      |
+|---|---|---:|---:|---|---|
+| — | LMP thresholds 8/12/16 to 6/10/14 | 2,400 | Approximately +23.5 | SPRT runs | Accepted |
+| — | Other experiments | — | — | — | — |
 
 Also record rejected experiments to avoid repeating unsuccessful work.
 
@@ -1463,7 +1738,9 @@ After several accepted changes:
 
 # Immediate development plan
 
-The benchmark and testing-validation foundations are complete. The initial search-performance optimization cycle has produced one accepted optimization and documented several rejected alternatives. The next development cycle should focus on search-strength improvements.
+The benchmark and testing-validation foundations are complete. The initial search-performance optimization cycle has produced one accepted optimization and documented several rejected alternatives.
+
+Search-strength development is now underway. The first accepted search improvement is the LMP threshold adjustment. Several other search experiments have been evaluated and rejected.
 
 ## Milestone 1 — Testing infrastructure validation (completed)
 
@@ -1474,7 +1751,7 @@ The benchmark and testing-validation foundations are complete. The initial searc
 - [x] Document anchor timeout and best-move/PV warning limitations.
 - [x] Make anchor calibration optional rather than a requirement for accepting engine changes.
 
-## Milestone 2 — Search performance (in progress; initial optimization cycle completed)
+## Milestone 2 — Search performance (initial optimization cycle completed)
 
 - [x] Establish deterministic benchmark positions.
 - [x] Implement the benchmark command.
@@ -1492,20 +1769,28 @@ The benchmark and testing-validation foundations are complete. The initial searc
 - [ ] Investigate new search-performance bottlenecks only when supported by profiling evidence.
 - [ ] Retain further optimizations only when repeatable improvements are demonstrated.
 
-## Milestone 3 — Search strength (next)
+## Milestone 3 — Search strength (in progress)
 
-- [ ] Audit existing search heuristics and identify what is already implemented.
-- [ ] Identify the highest-value missing or incomplete techniques.
-- [ ] Inspect quiescence-search transposition-table support.
-- [ ] Evaluate continuation history.
-- [ ] Evaluate capture history.
-- [ ] Evaluate counter-move ordering.
-- [ ] Evaluate history-based LMR improvements.
-- [ ] Evaluate futility and late-move pruning.
-- [ ] Evaluate the improving heuristic.
-- [ ] Test each meaningful change independently using correctness tests and SPRT.
+- [x] Audit existing search heuristics and identify what is already implemented.
+- [x] Optimize shallow-depth LMP thresholds and accept the change.
+- [x] Evaluate quiescence-search TT support and reject the tested implementation.
+- [x] Evaluate continuation history and reject the tested implementation due to overhead.
+- [x] Evaluate history-based LMR and reject the tested implementation.
+- [x] Evaluate a lower reverse-futility margin and reject it.
+- [x] Evaluate a more aggressive LMR reduction formula and reject it.
+- [x] Evaluate adaptive null-move reduction and reject it after a strength regression.
+- [x] Confirm the substantial node/time contribution of null-move pruning.
+- [x] Evaluate TT replacement alternatives and retain the original policy.
+- [x] Add an SEE regression test for illegal king recaptures.
+- [x] Evaluate improving-position LMR and reject it due to substantial benchmark slowdown.
+- [ ] Investigate counter-move ordering.
+- [ ] Investigate capture history.
+- [ ] Investigate futility pruning improvements.
+- [ ] Investigate verified null-move pruning as a distinct design, with targeted zugzwang testing.
+- [ ] Investigate singular extensions.
+- [ ] Test any new meaningful change independently using correctness tests and SPRT.
 
-Do not implement a technique twice if it is already present in the current engine.
+Do not repeat the rejected variants documented in Section 3 unless the implementation is materially different and supported by a new rationale.
 
 ## Milestone 4 — Evaluation diagnostics
 
