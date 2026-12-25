@@ -59,20 +59,20 @@ All Elo estimates in this document are approximate and should not be treated as 
 
 ## Current development priorities
 
-| Priority | Milestone | Expected impact | Effort | Status |
-|---:|---|---|---|---|
-| 0 | Benchmark and profiling | Foundation | Medium | Completed |
-| 1 | Testing infrastructure validation | Foundation | Medium | Completed |
-| 2 | Search performance | High | High | Initial optimization cycle completed |
-| 3 | Search improvements | Very high | High | In progress |
-| 4 | Evaluation diagnostics | Foundation | Medium | Pending |
-| 5 | Evaluation improvements | High | High | Pending |
-| 6 | Search parameter tuning | Medium | Medium | Pending |
-| 7 | Evaluation parameter tuning | Medium | High | Pending |
-| 8 | Opening and time management | Medium | Medium | Pending |
-| 9 | Tablebases | Low–medium | Medium | Pending |
-| 10 | Lazy SMP | High | High | Pending |
-| 11 | NNUE | Very high | Very high | Pending |
+| Priority | Milestone                         | Expected impact | Effort    | Status                               |
+| -------: | --------------------------------- | --------------- | --------- | ------------------------------------ |
+|        0 | Benchmark and profiling           | Foundation      | Medium    | Completed                            |
+|        1 | Testing infrastructure validation | Foundation      | Medium    | Completed                            |
+|        2 | Search performance                | High            | High      | Initial optimization cycle completed |
+|        3 | Search improvements               | Very high       | High      | In progress                          |
+|        4 | Evaluation diagnostics            | Foundation      | Medium    | Pending                              |
+|        5 | Evaluation improvements           | High            | High      | Pending                              |
+|        6 | Search parameter tuning           | Medium          | Medium    | Pending                              |
+|        7 | Evaluation parameter tuning       | Medium          | High      | Pending                              |
+|        8 | Opening and time management       | Medium          | Medium    | Pending                              |
+|        9 | Tablebases                        | Low–medium      | Medium    | Pending                              |
+|       10 | Lazy SMP                          | High            | High      | Pending                              |
+|       11 | NNUE                              | Very high       | Very high | Pending                              |
 
 The order represents the recommended development sequence, not a strict dependency between every milestone.
 
@@ -163,12 +163,12 @@ Configuration:
 
 The current known-good baseline includes the accepted enemy-pawn attack-map optimization and the accepted LMP threshold change.
 
-| Metric | Depth 6 | Depth 10 |
-|---|---:|---:|
-| Positions | 32 | 32 |
-| Nodes | 305,652 | 2,947,521 |
-| Approximate time | 279 ms | 2,349 ms |
-| Approximate NPS | 1.10 million | 1.25 million |
+| Metric           |      Depth 6 |     Depth 10 |
+| ---------------- | -----------: | -----------: |
+| Positions        |           32 |           32 |
+| Nodes            |      305,652 |    2,947,521 |
+| Approximate time |       279 ms |     2,349 ms |
+| Approximate NPS  | 1.10 million | 1.25 million |
 
 Timing figures are machine- and load-dependent. Use repeated runs and compare medians.
 
@@ -232,18 +232,18 @@ The first substantial profile contained approximately 1,990 CPU ticks.
 
 The largest sampled JavaScript functions were:
 
-| Function | CPU samples |
-|---|---:|
-| `evalSide` | 19.0% |
-| `evalPiece` | 13.5% |
-| `addPositiveRay` | 11.1% |
-| `rookAttacks` | 7.2% |
-| `bishopAttacks` | 6.5% |
-| `isSquareAttacked` | 5.0% |
-| `negamax` | 5.0% |
-| `queenAttacks` | 3.8% |
-| `genPawn` | 3.3% |
-| `makeMove` | 2.9% |
+| Function           | CPU samples |
+| ------------------ | ----------: |
+| `evalSide`         |       19.0% |
+| `evalPiece`        |       13.5% |
+| `addPositiveRay`   |       11.1% |
+| `rookAttacks`      |        7.2% |
+| `bishopAttacks`    |        6.5% |
+| `isSquareAttacked` |        5.0% |
+| `negamax`          |        5.0% |
+| `queenAttacks`     |        3.8% |
+| `genPawn`          |        3.3% |
+| `makeMove`         |        2.9% |
 
 Other sampled functions included:
 
@@ -263,21 +263,21 @@ These percentages represent sampled CPU attribution, not exclusive execution-tim
 
 A later profile contained approximately 1,890 ticks:
 
-| Function | CPU samples |
-|---|---:|
-| `evalSide` | 18.7% |
-| `evalPiece` | 14.3% |
-| `addPositiveRay` | 11.4% |
-| `rookAttacks` | 8.0% |
-| `bishopAttacks` | 5.8% |
-| `negamax` | 5.3% |
-| `isSquareAttacked` | 4.6% |
-| `queenAttacks` | 3.2% |
-| `genPawn` | 3.1% |
-| `makeMove` | 2.5% |
-| `qsearch` | 2.4% |
-| `unmakeMove` | 2.3% |
-| `addNegativeRay` | 1.5% |
+| Function                    |           CPU samples |
+| --------------------------- | --------------------: |
+| `evalSide`                  |                 18.7% |
+| `evalPiece`                 |                 14.3% |
+| `addPositiveRay`            |                 11.4% |
+| `rookAttacks`               |                  8.0% |
+| `bishopAttacks`             |                  5.8% |
+| `negamax`                   |                  5.3% |
+| `isSquareAttacked`          |                  4.6% |
+| `queenAttacks`              |                  3.2% |
+| `genPawn`                   |                  3.1% |
+| `makeMove`                  |                  2.5% |
+| `qsearch`                   |                  2.4% |
+| `unmakeMove`                |                  2.3% |
+| `addNegativeRay`            |                  1.5% |
 | `popcount` and `popcount32` | Less than 1% combined |
 
 These profiles identify where CPU samples were observed. They do not prove that a proposed replacement will be faster.
@@ -304,10 +304,10 @@ Replaced the opponent-pawn iteration and attack-table lookups in `evalSide()` wi
 
 Results:
 
-| Benchmark | Before | After | Improvement |
-|---|---:|---:|---:|
-| Depth 6 | 293 ms | 279 ms | 4.8% |
-| Depth 10 | 2,442 ms | 2,367 ms | 3.1% |
+| Benchmark |   Before |    After | Improvement |
+| --------- | -------: | -------: | ----------: |
+| Depth 6   |   293 ms |   279 ms |        4.8% |
+| Depth 10  | 2,442 ms | 2,367 ms |        3.1% |
 
 Correctness validation:
 
@@ -353,10 +353,10 @@ Correctness:
 
 Microbenchmark results:
 
-| Piece | Ray implementation | Lookup implementation | Difference |
-|---|---:|---:|---:|
-| Rook | 5.8 ms | 13.1 ms | 125% slower |
-| Bishop | 5.3 ms | 8.0 ms | 53% slower |
+| Piece  | Ray implementation | Lookup implementation |  Difference |
+| ------ | -----------------: | --------------------: | ----------: |
+| Rook   |             5.8 ms |               13.1 ms | 125% slower |
+| Bishop |             5.3 ms |                8.0 ms |  53% slower |
 
 The lookup approach was slower because software occupancy extraction cost more than the existing ray lookups and bitscans in this JavaScript implementation.
 
@@ -494,12 +494,12 @@ Use SPRT for strength changes.
 
 Typical hypotheses:
 
-| Change type | Initial SPRT bounds |
-|---|---|
-| Small search improvement | [0, 5] |
-| Evaluation improvement | [0, 5] |
-| Parameter tuning | [0, 3] |
-| Time management | [0, 3] |
+| Change type                       | Initial SPRT bounds         |
+| --------------------------------- | --------------------------- |
+| Small search improvement          | [0, 5]                      |
+| Evaluation improvement            | [0, 5]                      |
+| Parameter tuning                  | [0, 3]                      |
+| Time management                   | [0, 3]                      |
 | Behaviour-preserving optimization | Fixed-depth benchmark first |
 
 Bounds should be selected before testing.
@@ -744,12 +744,12 @@ The change prunes late quiet moves more aggressively at shallow depths.
 
 Four tests were conducted against the previous baseline at 8+0.08, one thread, 16 MB hash, using `random8.epd`.
 
-| Games | Wins | Draws | Losses | Score | Elo ± |
-|---:|---:|---:|---:|---:|---:|
-| 800 | 275 | 322 | 203 | 54.50% | +31.35 ±17.07 |
-| 800 | 262 | 344 | 194 | 54.25% | +29.60 ±16.60 |
-| 400 | 114 | 173 | 113 | 50.12% | +0.87 ±24.17 |
-| 400 | 127 | 167 | 106 | 52.62% | +18.26 ±24.83 |
+|     Games |    Wins |     Draws |  Losses |      Score |                   Elo ± |
+| --------: | ------: | --------: | ------: | ---------: | ----------------------: |
+|       800 |     275 |       322 |     203 |     54.50% |           +31.35 ±17.07 |
+|       800 |     262 |       344 |     194 |     54.25% |           +29.60 ±16.60 |
+|       400 |     114 |       173 |     113 |     50.12% |            +0.87 ±24.17 |
+|       400 |     127 |       167 |     106 |     52.62% |           +18.26 ±24.83 |
 | **2,400** | **778** | **1,006** | **616** | **53.38%** | **Approximately +23.5** |
 
 The combined result is positive, although the individual tests vary in strength. The first two 800-game tests provide the strongest evidence; the smaller follow-ups are less conclusive.
@@ -786,10 +786,10 @@ Investigated adjusting late-move reductions using move-history information.
 
 Two 800-game tests were performed:
 
-| Games | Estimated Elo ± | LOS | Notes |
-|---:|---:|---:|---|
-| 800 | +10.86 ±17.46 | 88.89% | Timeouts were imbalanced: candidate 18, baseline 8 |
-| 800 | +2.61 ±16.82 | 61.94% | No timeout imbalance |
+| Games | Estimated Elo ± |    LOS | Notes                                              |
+| ----: | --------------: | -----: | -------------------------------------------------- |
+|   800 |   +10.86 ±17.46 | 88.89% | Timeouts were imbalanced: candidate 18, baseline 8 |
+|   800 |    +2.61 ±16.82 | 61.94% | No timeout imbalance                               |
 
 The initial positive result was not reliably reproduced. The follow-up result was inconclusive and did not establish a useful gain.
 
@@ -817,7 +817,7 @@ Decision: **Rejected.** Retain `RFP_MARGIN = 120`. Do not repeat the 120-to-100 
 The LMR table uses the formula:
 
 ```ts
-Math.floor(0.75 + (Math.log(depth) * Math.log(moveCount)) / 2.25)
+Math.floor(0.75 + (Math.log(depth) * Math.log(moveCount)) / 2.25);
 ```
 
 Tested changing the denominator from 2.25 to 2.0.
@@ -883,9 +883,9 @@ A benchmark experiment temporarily disabled null-move pruning.
 
 Depth-10, 32-position benchmark:
 
-| Configuration | Nodes | Time |
-|---|---:|---:|
-| Null move enabled | 2,947,521 | 2,303 ms |
+| Configuration      |     Nodes |     Time |
+| ------------------ | --------: | -------: |
+| Null move enabled  | 2,947,521 | 2,303 ms |
 | Null move disabled | 3,795,179 | 2,990 ms |
 
 Null-move pruning reduced node count by approximately 22.4% and elapsed time by approximately 23%.
@@ -953,12 +953,12 @@ The benchmark regression test detected the intentional search-behaviour change.
 
 Depth-10 benchmark:
 
-| Metric | Baseline | Improving-position LMR |
-|---|---:|---:|
-| Nodes | 2,947,521 | 3,738,969 |
-| Time | 2,303 ms | 2,995 ms |
-| NPS | 1,279,851 | 1,248,587 |
-| Signature | `b4f2a473...` | `a705abd9...` |
+| Metric    |      Baseline | Improving-position LMR |
+| --------- | ------------: | ---------------------: |
+| Nodes     |     2,947,521 |              3,738,969 |
+| Time      |      2,303 ms |               2,995 ms |
+| NPS       |     1,279,851 |              1,248,587 |
+| Signature | `b4f2a473...` |          `a705abd9...` |
 
 The experiment increased node count by approximately 26.8% and elapsed time by approximately 30.1%.
 
@@ -1715,10 +1715,10 @@ Maintain a changelog of accepted strength improvements.
 
 Recommended format:
 
-| Date | Change | Games | Elo | Bounds | Result |
-|---|---|---:|---:|---|---|
-| — | LMP thresholds 8/12/16 to 6/10/14 | 2,400 | Approximately +23.5 | SPRT runs | Accepted |
-| — | Other experiments | — | — | — | — |
+| Date | Change                            | Games |                 Elo | Bounds    | Result   |
+| ---- | --------------------------------- | ----: | ------------------: | --------- | -------- |
+| —    | LMP thresholds 8/12/16 to 6/10/14 | 2,400 | Approximately +23.5 | SPRT runs | Accepted |
+| —    | Other experiments                 |     — |                   — | —         | —        |
 
 Also record rejected experiments to avoid repeating unsuccessful work.
 
