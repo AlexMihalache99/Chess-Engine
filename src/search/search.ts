@@ -434,7 +434,7 @@ export class Searcher {
         quiet &&
         !givesCheck
       ) {
-        const threshold = depth === 1 ? 8 : depth === 2 ? 12 : 16;
+        const threshold = depth === 1 ? 6 : depth === 2 ? 10 : 14;
         if (moveCount >= threshold) {
           unmakeMove(board);
           continue;
