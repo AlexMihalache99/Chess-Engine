@@ -14,10 +14,10 @@ describe('benchmark regression', () => {
     });
 
     expect(summary.positions).toBe(32);
-    expect(summary.nodes).toBe(305652);
+    expect(summary.nodes).toBe(304871);
 
     expect(benchSignature(summary)).toBe(
-      '4c5b5fbbc7ff6c4f8b2155b58833d92188921b0fa6cb8a44219f826631ccdcd4',
+      'ad4b77d44dd02f2dc94a7534b497feecab244c5ef4c43f91a595c5979324c724',
     );
   });
 });

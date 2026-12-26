@@ -37,9 +37,16 @@ import {
   moveFlags,
   movePromo,
   moveTo,
+  MAX_MOVES,
 } from '../movegen/move.js';
 import { generateMoves } from '../movegen/movegen.js';
-import { pickNext, scoreCaptures, scoreMoves, updateHistory } from './ordering.js';
+import {
+  pickNext,
+  scoreCaptures,
+  scoreMoves,
+  updateCaptureHistory,
+  updateHistory,
+} from './ordering.js';
 import {
   INFINITY,
   MATE,
@@ -166,9 +173,11 @@ export class Searcher {
   private readonly history = new Int32Array(2 * 4096);
   private readonly killers = new Int32Array(MAX_PLY * 2);
   private readonly quiets = new Int32Array(MAX_PLY * 64);
+  private readonly captures = new Int32Array(MAX_PLY * MAX_MOVES);
   private readonly lists: MoveList[];
   private readonly pvTable = new Int32Array(MAX_PLY * MAX_PLY);
   private readonly pvLength = new Int32Array(MAX_PLY);
+  private readonly captureHistory = new Int32Array(6 * 64 * 6);
 
   constructor(hashMb = 16, stopFlag?: Int32Array) {
     this.tt = new TranspositionTable(hashMb);
@@ -180,6 +189,7 @@ export class Searcher {
   newGame(): void {
     this.tt.clear();
     this.history.fill(0);
+    this.captureHistory.fill(0);
     this.killers.fill(0);
   }
 
@@ -196,6 +206,9 @@ export class Searcher {
     this.tt.newSearch();
     this.killers.fill(0);
     for (let i = 0; i < this.history.length; i++) this.history[i] >>= 1;
+    for (let i = 0; i < this.captureHistory.length; i++) {
+      this.captureHistory[i] >>= 1;
+    }
 
     const root = new MoveList();
     generateMoves(board, root);
@@ -407,7 +420,7 @@ export class Searcher {
     if (list.count === 0) return inCheck ? -MATE + ply : 0;
     const killer1 = this.killers[ply * 2];
     const killer2 = this.killers[ply * 2 + 1];
-    scoreMoves(board, list, ttMove, killer1, killer2, this.history);
+    scoreMoves(board, list, ttMove, killer1, killer2, this.history, this.captureHistory);
 
     const alphaOrig = alpha;
     let bestScore = -INFINITY;
@@ -415,6 +428,8 @@ export class Searcher {
     let moveCount = 0;
     let quietCount = 0;
     const quietBase = ply * 64;
+    let captureCount = 0;
+    const captureBase = ply * MAX_MOVES;
 
     for (let i = 0; i < list.count; i++) {
       const move = pickNext(list, i);
@@ -488,10 +503,18 @@ export class Searcher {
           }
           this.pvLength[ply] = childLen;
           if (alpha >= beta) {
-            if (quiet) this.updateQuietStats(board.sideToMove, ply, depth, move, quietCount);
+            if (quiet) {
+              this.updateQuietStats(board.sideToMove, ply, depth, move, quietCount);
+            } else if (isCapture(move) && !isPromotion(move)) {
+              this.updateCaptureStats(board, depth, move, captureBase, captureCount);
+            }
             break;
           }
         }
+      }
+
+      if (isCapture(move) && !isPromotion(move) && captureCount < MAX_MOVES) {
+        this.captures[captureBase + captureCount++] = move;
       }
       if (quiet && quietCount < 64) this.quiets[quietBase + quietCount++] = move;
     }
@@ -519,6 +542,22 @@ export class Searcher {
     }
   }
 
+  private updateCaptureStats(
+    board: Board,
+    depth: number,
+    move: number,
+    captureBase: number,
+    captureCount: number,
+  ): void {
+    const bonus = Math.min(depth * depth, 400);
+
+    updateCaptureHistory(board, this.captureHistory, move, bonus);
+
+    for (let i = 0; i < captureCount; i++) {
+      updateCaptureHistory(board, this.captureHistory, this.captures[captureBase + i], -bonus);
+    }
+  }
+
   private qsearch(alpha: number, beta: number, ply: number): number {
     const board = this.board;
     this.pvLength[ply] = ply;
@@ -539,7 +578,7 @@ export class Searcher {
       bestScore = -MATE + ply;
       generateMoves(board, list);
       if (list.count === 0) return bestScore;
-      scoreMoves(board, list, 0, 0, 0, this.history);
+      scoreMoves(board, list, 0, 0, 0, this.history, this.captureHistory);
     } else {
       standPat = evaluate(board);
       if (standPat >= beta) return standPat;

@@ -17,7 +17,15 @@
 
 import type { Board } from '../core/board.js';
 import { PAWN, QUEEN, typeOf } from '../core/types.js';
-import { FLAG_CAPTURE, FLAG_EP, type MoveList } from '../movegen/move.js';
+import {
+  FLAG_CAPTURE,
+  FLAG_EP,
+  isPromotion,
+  moveFlags,
+  moveFrom,
+  moveTo,
+  type MoveList,
+} from '../movegen/move.js';
 import { SEE_VALUE, see } from './see.js';
 
 const SCORE_TT = 2_000_000;
@@ -33,6 +41,10 @@ function mvvLva(victim: number, attacker: number): number {
   return victim * 8 + (7 - attacker);
 }
 
+export function captureHistoryIndex(attacker: number, to: number, victim: number): number {
+  return (attacker * 64 + to) * 6 + victim;
+}
+
 /**
  * Scores every move in `list`. `history` is indexed color * 4096 + (move & 4095), where the
  * low 12 bits of a move are exactly from | to << 6.
@@ -44,6 +56,7 @@ export function scoreMoves(
   killer1: number,
   killer2: number,
   history: Int32Array,
+  captureHistory?: Int32Array,
 ): void {
   const color = board.sideToMove;
   for (let i = 0; i < list.count; i++) {
@@ -60,10 +73,16 @@ export function scoreMoves(
         const attacker = typeOf(board.squares[m & 63]);
         const victim = flags === FLAG_EP ? PAWN : typeOf(board.squares[(m >> 6) & 63]);
         const mv = mvvLva(victim, attacker);
+        const historyScore =
+          captureHistory && promo === 0
+            ? captureHistory[captureHistoryIndex(attacker, (m >> 6) & 63, victim)] >> 7
+            : 0;
+
+        const captureScore = promo === 0 && captureHistory ? mv * 128 + historyScore : mv;
         if (SEE_VALUE[attacker] > SEE_VALUE[victim] && see(board, m) < 0) {
-          s = SCORE_BAD_CAPTURE + mv;
+          s = SCORE_BAD_CAPTURE + captureScore;
         } else {
-          s = SCORE_GOOD_CAPTURE + mv + (promo === QUEEN ? 1000 : 0);
+          s = SCORE_GOOD_CAPTURE + captureScore + (promo === QUEEN ? 1000 : 0);
         }
       } else if (promo === QUEEN) {
         s = SCORE_GOOD_CAPTURE + 2000;
@@ -126,5 +145,23 @@ export function updateHistory(
 ): void {
   const i = color * 4096 + (move & 4095);
   const h = history[i];
+  history[i] = h + bonus - (((h * Math.abs(bonus)) / MAX_HISTORY_SCORE) | 0);
+}
+
+/** Gravity update for an ordinary capture, indexed by attacker, destination and victim. */
+export function updateCaptureHistory(
+  board: Board,
+  history: Int32Array,
+  move: number,
+  bonus: number,
+): void {
+  if (!(moveFlags(move) >= FLAG_CAPTURE) || isPromotion(move)) return;
+
+  const attacker = typeOf(board.squares[moveFrom(move)]);
+  const flags = moveFlags(move);
+  const victim = flags === FLAG_EP ? PAWN : typeOf(board.squares[moveTo(move)]);
+  const i = captureHistoryIndex(attacker, moveTo(move), victim);
+  const h = history[i];
+
   history[i] = h + bonus - (((h * Math.abs(bonus)) / MAX_HISTORY_SCORE) | 0);
 }

@@ -32,7 +32,7 @@
     "additional_lines_rgx": [],
     "event_name": "Fastchess Tournament",
     "site": "?",
-    "file": "/Users/alexandrumihalache/.chess-engine-sprt/runs/20261225-022608/games.pgn",
+    "file": "/Users/alexandrumihalache/.chess-engine-sprt/runs/20261226-014038/games.pgn",
     "notation": 0,
     "append_file": true,
     "track_nodes": false,
@@ -69,7 +69,7 @@
   "wait": 0,
   "autosaveinterval": 20,
   "games": 2,
-  "rounds": 200,
+  "rounds": 400,
   "concurrency": 3,
   "force_concurrency": false,
   "recover": false,
@@ -137,15 +137,15 @@
   ],
   "stats": {
     "new vs base": {
-      "wins": 127,
-      "losses": 106,
-      "draws": 167,
-      "penta_WW": 15,
-      "penta_WD": 58,
-      "penta_WL": 39,
-      "penta_DD": 35,
-      "penta_LD": 39,
-      "penta_LL": 14
+      "wins": 244,
+      "losses": 223,
+      "draws": 333,
+      "penta_WW": 33,
+      "penta_WD": 92,
+      "penta_WL": 86,
+      "penta_DD": 77,
+      "penta_LD": 87,
+      "penta_LL": 25
     }
   }
 }
