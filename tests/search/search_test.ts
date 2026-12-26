@@ -307,3 +307,38 @@ describe('search control', () => {
     expect(board.ply).toBe(0);
   });
 });
+
+describe('SEE pruning', () => {
+  const cases = [
+    {
+      name: 'preserves a winning queen capture',
+      fen: '4k3/8/8/3q4/8/8/8/3RK3 w - - 0 1',
+      best: 'd1d5',
+    },
+    {
+      name: 'preserves a capture-promotion',
+      fen: '1r2k3/P7/8/8/8/8/8/4K3 w - - 0 1',
+      best: 'a7b8q',
+    },
+    {
+      name: 'preserves a checking capture',
+      fen: '4k3/8/8/b7/8/8/8/R3K3 w - - 0 1',
+      best: 'a1a5',
+    },
+  ];
+
+  for (const testCase of cases) {
+    it(testCase.name, () => {
+      searcher.options.seePruning = true;
+      const withSee = run(testCase.fen, { maxDepth: 8 });
+
+      searcher.options.seePruning = false;
+      const withoutSee = run(testCase.fen, { maxDepth: 8 });
+
+      searcher.options.seePruning = true;
+
+      expect(moveToUci(withSee.bestMove)).toBe(testCase.best);
+      expect(moveToUci(withSee.bestMove)).toBe(moveToUci(withoutSee.bestMove));
+    });
+  }
+});

@@ -82,6 +82,8 @@ export interface SearchOptions {
   nullMove: boolean;
   /** Reverse futility pruning. */
   reverseFutility: boolean;
+  /** SEE pruning of clearly losing captures at shallow non-PV nodes. */
+  seePruning: boolean;
 }
 
 export interface SearchInfo {
@@ -157,6 +159,7 @@ export class Searcher {
     lateMovePruning: true,
     nullMove: true,
     reverseFutility: true,
+    seePruning: true,
   };
   /** Called after every completed iteration. */
   onInfo: ((info: SearchInfo) => void) | null = null;
@@ -434,8 +437,26 @@ export class Searcher {
     for (let i = 0; i < list.count; i++) {
       const move = pickNext(list, i);
       const quiet = !isCapture(move) && !isPromotion(move);
+      const pruneBySee =
+        this.options.seePruning &&
+        !isPv &&
+        !inCheck &&
+        depth <= 3 &&
+        moveCount > 0 &&
+        !isMateScore(alpha) &&
+        !isMateScore(beta) &&
+        isCapture(move) &&
+        !isPromotion(move) &&
+        move !== ttMove &&
+        see(board, move) < -100 * depth;
+
       makeMove(board, move);
       const givesCheck = board.inCheck();
+
+      if (pruneBySee && !givesCheck) {
+        unmakeMove(board);
+        continue;
+      }
 
       // Late move pruning: skip sufficiently late quiet moves at shallow
       // non-PV nodes. Checking moves and mate windows are always searched.
